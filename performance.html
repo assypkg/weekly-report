@@ -212,6 +212,21 @@
         textarea { resize: vertical; min-height: 50px; }
         input:focus, select:focus, textarea:focus { border-color: var(--navy-blue); outline: none; }
 
+        /* Area upload menerima Browse maupun drag-and-drop file. */
+        .file-drop-zone {
+            position: relative;
+            border-radius: 6px;
+            transition: background-color .16s ease, outline-color .16s ease;
+        }
+        .file-drop-zone.file-drop-active {
+            outline: 2px dashed #1976d2;
+            outline-offset: 3px;
+            background: #eef6ff;
+        }
+        .file-drop-zone.file-drop-active label {
+            color: #0d47a1;
+        }
+
         .excel-paste-box {
             background: #e8f5e9;
             border: 1px dashed var(--emerald-green);
@@ -2321,6 +2336,102 @@
                 }
             });
         }
+
+        // --- DRAG & DROP UNTUK SELURUH INPUT FILE ---
+        // File dapat dijatuhkan langsung pada area Restore JSON, Logo Header,
+        // atau Foto Background Header. Browse tetap memakai event change yang sama.
+        function setupFileDropZones() {
+            const fileInputs = document.querySelectorAll('.editor-sidebar input[type="file"]');
+
+            fileInputs.forEach(function(input) {
+                const dropZone = input.closest('.form-group') || input.parentElement;
+                if (!dropZone || dropZone.dataset.fileDropReady === 'true') return;
+
+                dropZone.dataset.fileDropReady = 'true';
+                dropZone.classList.add('file-drop-zone');
+
+                const hasFiles = function(event) {
+                    return Boolean(
+                        event.dataTransfer &&
+                        Array.from(event.dataTransfer.types || []).includes('Files')
+                    );
+                };
+
+                const clearDropState = function() {
+                    dropZone.classList.remove('file-drop-active');
+                };
+
+                dropZone.addEventListener('dragenter', function(event) {
+                    if (!hasFiles(event)) return;
+                    event.preventDefault();
+                    dropZone.classList.add('file-drop-active');
+                });
+
+                dropZone.addEventListener('dragover', function(event) {
+                    if (!hasFiles(event)) return;
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'copy';
+                    dropZone.classList.add('file-drop-active');
+                });
+
+                dropZone.addEventListener('dragleave', function(event) {
+                    if (event.relatedTarget && dropZone.contains(event.relatedTarget)) return;
+                    clearDropState();
+                });
+
+                dropZone.addEventListener('drop', function(event) {
+                    if (!hasFiles(event)) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    clearDropState();
+
+                    const files = Array.from(event.dataTransfer.files || []);
+                    if (!files.length) return;
+
+                    if (files.length > 1) {
+                        alert('Jatuhkan satu file saja pada setiap kolom upload.');
+                        return;
+                    }
+
+                    const file = files[0];
+                    const fileName = file.name || '';
+                    const accept = (input.accept || '').toLowerCase();
+                    let isAccepted = true;
+
+                    if (accept.includes('image/*')) {
+                        const knownImageExtension = /\.(png|jpe?g|gif|webp|svg|bmp|tif|tiff|heic|heif)$/i;
+                        isAccepted = (file.type && file.type.toLowerCase().startsWith('image/')) ||
+                            knownImageExtension.test(fileName);
+                    } else if (accept.includes('.json')) {
+                        isAccepted = /\.json$/i.test(fileName) ||
+                            (file.type || '').toLowerCase() === 'application/json';
+                    }
+
+                    if (!isAccepted) {
+                        const expected = accept.includes('image/*') ? 'file gambar' : 'file JSON (.json)';
+                        alert('Format file tidak sesuai. Kolom ini menerima ' + expected + '.');
+                        return;
+                    }
+
+                    try {
+                        if (typeof DataTransfer === 'undefined') {
+                            throw new Error('Browser tidak mendukung transfer file langsung.');
+                        }
+
+                        const transfer = new DataTransfer();
+                        transfer.items.add(file);
+                        input.value = '';
+                        input.files = transfer.files;
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    } catch (error) {
+                        console.error('Drag & drop file gagal:', error);
+                        alert('Browser tidak dapat menerima file dengan cara drag-and-drop. Silakan gunakan tombol Browse.');
+                    }
+                });
+            });
+        }
+
+        setupFileDropZones();
 
         // --- FUNGSI UNDUH GAMBAR PNG ---
         function downloadAsImage(btn) {
