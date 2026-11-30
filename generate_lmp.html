@@ -2009,7 +2009,7 @@
 
     // =========================================================================
     // DESCRIPTION MODAL (VIEW FULL ERP + EDIT SUMMARY)
-    // =========================================================================    function openDescModal(encodedKey) {
+    function openDescModal(encodedKey) {
       const key = decodeURIComponent(encodedKey);
       const r = window._renderedMap ? window._renderedMap.get(key) : null;
       if (!r) return;
