@@ -603,6 +603,42 @@
         </div>
       </div>
 
+
+      <!-- B. PRODUCTION TIME -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-break-inside">
+        <div class="bg-[#1e293b] text-white px-5 py-3.5 flex items-center justify-between gap-3 border-b-4 border-blue-500">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+            </svg>
+            <h3 class="font-display font-bold text-sm sm:text-base tracking-wide">B. PRODUCTION TIME</h3>
+          </div>
+          <span class="text-[10px] sm:text-xs text-slate-300 font-semibold" id="resourcePeriodNote">Rekap mingguan</span>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="min-w-full text-xs sm:text-sm whitespace-nowrap">
+            <thead id="productionTimeTableHead" class="bg-slate-600 text-white font-display font-bold"></thead>
+            <tbody id="productionTimeTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- C. PEMAKAIAN OPERATOR -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-break-inside">
+        <div class="bg-[#1e293b] text-white px-5 py-3.5 flex items-center gap-2.5 border-b-4 border-blue-500">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2m7-10a4 4 0 100-8 4 4 0 000 8zm13 10v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"></path>
+          </svg>
+          <h3 class="font-display font-bold text-sm sm:text-base tracking-wide">C. PEMAKAIAN OPERATOR</h3>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="min-w-full text-xs sm:text-sm whitespace-nowrap">
+            <thead id="operatorUsageTableHead" class="bg-slate-600 text-white font-display font-bold"></thead>
+            <tbody id="operatorUsageTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- Tabel Primary Cause Category & Rekap Mesin -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <!-- Primary Cause Category (8 cols) -->
@@ -2152,10 +2188,144 @@
       renderDataTab();
     }
 
+
+    /* ---------------------- RINGKASAN PRODUCTION TIME & PEMAKAIAN OPERATOR ---------------------- */
+    function renderWeeklyTimeOperatorTables(jobs) {
+      const { year, month } = getFilterState();
+      let periods = [];
+
+      if (month === 'ALL') {
+        periods = Array.from({ length: 12 }, (_, index) => {
+          const m = index + 1;
+          const mm = String(m).padStart(2, '0');
+          const lastDay = new Date(year, m, 0).getDate();
+          return {
+            label: MONTH_NAMES_ID[m].toUpperCase(),
+            startDate: `${year}-${mm}-01`,
+            endDate: `${year}-${mm}-${String(lastDay).padStart(2, '0')}`
+          };
+        });
+        document.getElementById('resourcePeriodNote').textContent = `Rekap bulanan • ${year}`;
+      } else {
+        periods = getThursdayWednesdayWeeks(year, month).map(week => ({
+          label: week.weekLabel.toUpperCase(),
+          startDate: week.startDate,
+          endDate: week.endDate
+        }));
+        document.getElementById('resourcePeriodNote').textContent =
+          `Siklus Kamis–Rabu • ${MONTH_NAMES_ID[month]} ${year}`;
+      }
+
+      const summarize = periodJobs => ({
+        durPlan: periodJobs.reduce((sum, job) => sum + (Number(job.durPlan) || 0), 0),
+        actTime: periodJobs.reduce((sum, job) => sum + (Number(job.actTime) || 0), 0),
+        stdOp: periodJobs.reduce((sum, job) => sum + (Number(job.stdOp) || 0), 0),
+        actOp: periodJobs.reduce((sum, job) => sum + (Number(job.actOp) || 0), 0)
+      });
+
+      const columns = periods.map(period => ({
+        ...period,
+        values: summarize(jobs.filter(job =>
+          job.date >= period.startDate && job.date <= period.endDate
+        ))
+      }));
+      const total = summarize(jobs);
+      const allColumns = [...columns, { label: 'TOTAL', values: total, isTotal: true }];
+
+      const makeHeader = () => `
+        <tr>
+          <th class="px-4 py-3 text-left min-w-[190px] bg-white border-b border-slate-200"></th>
+          ${allColumns.map(column => `
+            <th class="px-4 py-3 text-center min-w-[125px] border-l border-white/30 ${column.isTotal ? 'bg-[#1a237e]' : 'bg-slate-600'}">
+              ${column.label}
+            </th>
+          `).join('')}
+        </tr>
+      `;
+
+      document.getElementById('productionTimeTableHead').innerHTML = makeHeader();
+      document.getElementById('operatorUsageTableHead').innerHTML = makeHeader();
+
+      const fmtOperator = value => fmtNum(value, Number.isInteger(value) ? 0 : 1);
+      const fmtHours = value => `${fmtNum(value, 2)} jam`;
+
+      const timeRows = [
+        {
+          label: 'Planning Time (PPIC)',
+          value: v => fmtHours(v.durPlan),
+          className: 'text-slate-900'
+        },
+        {
+          label: 'Actual Prod. Time',
+          value: v => fmtHours(v.actTime),
+          className: 'text-slate-900'
+        },
+        {
+          label: 'Saving',
+          value: v => fmtPct(v.durPlan > 0 ? (v.durPlan - v.actTime) / v.durPlan : 0, 2),
+          className: v => v.durPlan >= v.actTime ? 'text-[#2e7d32]' : 'text-[#c62828]'
+        },
+        {
+          label: 'Time Saving',
+          value: v => fmtHours(v.durPlan - v.actTime),
+          className: v => v.durPlan >= v.actTime ? 'text-slate-900' : 'text-[#c62828]'
+        }
+      ];
+
+      const operatorRows = [
+        {
+          label: 'Standard Operator',
+          value: v => fmtOperator(v.stdOp),
+          className: 'text-slate-900'
+        },
+        {
+          label: 'Actual Operator',
+          value: v => fmtOperator(v.actOp),
+          className: 'text-slate-900'
+        },
+        {
+          label: 'Standard vs Pemakaian',
+          value: v => fmtPct(v.stdOp > 0 ? v.actOp / v.stdOp : 0, 2),
+          className: 'text-[#c62828]'
+        },
+        {
+          label: 'Gap',
+          value: v => {
+            const gap = v.stdOp - v.actOp;
+            const qty = fmtOperator(Math.abs(gap));
+            return gap >= 0 ? `${qty} opr (hemat)` : `${qty} opr (lebih)`;
+          },
+          className: v => v.stdOp >= v.actOp ? 'text-[#2e7d32]' : 'text-[#c62828]'
+        }
+      ];
+
+      const renderRows = rows => rows.map(row => `
+        <tr class="hover:bg-slate-50/70">
+          <td class="px-4 py-3 font-semibold text-slate-700 bg-slate-50 border-r border-slate-200">
+            ${row.label}
+          </td>
+          ${allColumns.map(column => {
+            const valueClass = typeof row.className === 'function'
+              ? row.className(column.values)
+              : row.className;
+            return `
+              <td class="px-4 py-3 text-right font-semibold border-l border-slate-200 ${column.isTotal ? 'bg-slate-100' : 'bg-white'} ${valueClass}">
+                ${row.value(column.values)}
+              </td>
+            `;
+          }).join('')}
+        </tr>
+      `).join('');
+
+      document.getElementById('productionTimeTableBody').innerHTML = renderRows(timeRows);
+      document.getElementById('operatorUsageTableBody').innerHTML = renderRows(operatorRows);
+    }
+
     /* ---------------------- TAB 1: KPI TRACKER & DRILL-DOWN ---------------------- */
     function renderKpiTab() {
       const { cutoff, cutoffPct, breakdownMode } = getFilterState();
       const jobs = getFilteredJobs();
+      renderWeeklyTimeOperatorTables(jobs);
 
       const totalOps = jobs.length;
       const belowJobs = jobs.filter(j => j.prodRatio < cutoff);
