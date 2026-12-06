@@ -85,7 +85,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
             <div class="font-display font-bold text-navy text-xs mb-1">1. Ganti JO (1 Produk, Multi-JO)</div>
-            <p class="text-xs">Mendukung sub-blok JO terpisah di bawah <code>HASIL</code> (misal <code>JE26-0629</code> lalu <code>JE26-0677</code>) maupun gaya inline di ujung baris <code>A/B</code> tanpa double-counting <code>TOTAL FG</code>.</p>
+            <p class="text-xs">Mendukung sub-blok JO terpisah di bawah <code>HASIL</code>, JO ganda pada satu nama produk, serta rincian bertingkat dengan heading <code>A/B</code> dan kode proses seperti <code>CR01</code>, <code>CR02</code>, <code>L05</code>, atau <code>L06</code>. Baris <code>TOTAL FG</code> tidak dihitung ganda.</p>
           </div>
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
             <div class="font-display font-bold text-navy text-xs mb-1">2. Ganti Produk / Multi-SPA</div>
@@ -789,7 +789,15 @@
        * Match production detail lines (A:, B:, C:, D:, RECEH A:, RECEH B:, RECEH:).
        */
       function isDetailResultLine(cleanLine) {
-        return /^(?:(?:SHIFT\s*)?[A-D]|RECEH(?:\s*[A-D])?)\s*[:=]/i.test(cleanLine);
+        // Standard A/B/C/D and RECEH rows (e.g. "A: 6 BOX @1.980 = 11.880 PCS").
+        const standardLabel = /^(?:(?:SHIFT\s*)?[A-D]|RECEH(?:\s*[A-D])?)\s*[:=]/i.test(cleanLine);
+
+        // Nested WhatsApp layouts use standalone A/B headings, then coded rows
+        // such as CR01, CR02, L05, or L06. Count any BOX formula row as detail.
+        // TOTAL / TOTAL FG lines are handled earlier by the parser state machine.
+        const codedBoxRow = /\bBOX\b/i.test(cleanLine) && /=\s*[\d.]+/i.test(cleanLine);
+
+        return standardLabel || codedBoxRow;
       }
 
       /**
