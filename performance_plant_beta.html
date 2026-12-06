@@ -2739,6 +2739,52 @@
       openDrilldownModal(`Rincian Operasi Tanggal ${fmtDateDisplay(isoDate)}`, `Seluruh job pada hari tersebut • Terurut dari Prod. Ratio terendah`, jobs, `Harian_${isoDate}`);
     }
 
+    function applyDrilldownColumnVisibility() {
+      document.querySelectorAll('#drilldownModal [data-drilldown-col]').forEach(cell => {
+        cell.classList.toggle('column-hidden', !currentDrilldownVisibleColumns.has(cell.dataset.drilldownCol));
+      });
+    }
+
+    function setDrilldownColumnVisible(columnKey, isVisible) {
+      if (isVisible) currentDrilldownVisibleColumns.add(columnKey);
+      else currentDrilldownVisibleColumns.delete(columnKey);
+      applyDrilldownColumnVisibility();
+    }
+
+    function configureDrilldownColumns(preset) {
+      const normalized = String(preset || '').toLowerCase();
+      const hidden = [];
+      if (normalized.includes('perbaikan mesin')) {
+        hidden.push('lineShift', 'planActTime', 'pctPlan', 'primaryCause', 'machine');
+      } else if (normalized.includes('masalah kualitas')) {
+        hidden.push('lineShift', 'planActTime', 'pctPlan', 'primaryCause');
+      }
+
+      currentDrilldownVisibleColumns = new Set([
+        'rowNo', 'date', 'kpLine', 'lineShift', 'itemCode', 'description',
+        'planActTime', 'stdActQty', 'pctPlan', 'prodRatio', 'primaryCause',
+        'machine', 'remarks', 'edit'
+      ]);
+      hidden.forEach(key => currentDrilldownVisibleColumns.delete(key));
+
+      const controls = document.getElementById('drilldownColumnControls');
+      if (controls) {
+        controls.innerHTML = DRILLDOWN_HIDEABLE_COLUMNS.map(column => {
+          const checked = currentDrilldownVisibleColumns.has(column.key) ? 'checked' : '';
+          return `<label class="flex items-center gap-2 text-slate-700 font-medium">
+            <input type="checkbox" data-drilldown-toggle="${column.key}" ${checked}
+              onchange="setDrilldownColumnVisible('${column.key}', this.checked)">
+            Tampilkan: ${column.label}
+          </label>`;
+        }).join('');
+      }
+      applyDrilldownColumnVisibility();
+    }
+
+    function getDrilldownVisibleColumnCount() {
+      return document.querySelectorAll('#drilldownModal thead [data-drilldown-col]:not(.column-hidden)').length;
+    }
+
     function openDrilldownModal(title, subtitle, rows, exportFileName, columnPreset = '') {
       const { cutoff } = getFilterState();
       const sorted = [...rows].sort((a, b) => a.prodRatio - b.prodRatio || a.date.localeCompare(b.date));
@@ -2824,6 +2870,31 @@
     }
 
     /* ---------------------- TAB 2: ANALISA TOP ITEM (< CUTOFF) ---------------------- */
+    function applyTopItemColumnVisibility() {
+      document.querySelectorAll('[data-top-item-col]').forEach(cell => {
+        cell.classList.toggle('column-hidden', topItemHiddenColumns.has(cell.dataset.topItemCol));
+      });
+      document.querySelectorAll('[data-top-item-toggle]').forEach(input => {
+        input.checked = !topItemHiddenColumns.has(input.dataset.topItemToggle);
+      });
+    }
+
+    function setTopItemColumnVisible(columnKey, isVisible) {
+      if (isVisible) topItemHiddenColumns.delete(columnKey);
+      else topItemHiddenColumns.add(columnKey);
+      applyTopItemColumnVisibility();
+    }
+
+    function resetTopItemColumns() {
+      topItemHiddenColumns = new Set(TOP_ITEM_DEFAULT_HIDDEN_COLUMNS);
+      applyTopItemColumnVisibility();
+      showToast('Tampilan kolom Top Item dikembalikan ke pengaturan awal.', 'info');
+    }
+
+    function getVisibleTopItemColumnCount() {
+      return 17 - topItemHiddenColumns.size;
+    }
+
     function buildTopItemsData() {
       const { cutoff } = getFilterState();
       const jobs = getFilteredJobs();      const scoreMap = computeMasterScores(jobs, cutoff);
@@ -2940,6 +3011,7 @@
           <td data-top-item-col="allCauses" class="px-3 py-2.5 text-slate-700">${escapeHtml(it.allCauses)}</td>
         </tr>
       `).join('');
+      applyTopItemColumnVisibility();
       applyTopItemColumnVisibility();
     }
 
@@ -3518,25 +3590,29 @@
 
         // Sheet 3: Analisa Top Item
         const topItems = buildTopItemsData();
-        const s3 = topItems.map((it, idx) => ({
-          'Rank': idx + 1,
-          'Item Code': it.itemCode,
-          'Description': it.description,
-          'Lines Involved': it.linesInvolved,
-          'Total Ops': it.totalOps,
-          'Total Failures': it.totalFailures,
-          'Moderate (50%-Cutoff)': it.moderate,
-          'Severe (<50%)': it.severe,
-          'Failure %': Number((it.failurePct * 100).toFixed(1)),
-          'Master Score': Number(it.masterScore.toFixed(3)),
-          'Avg Prod Ratio (%)': Number((it.avgProdRatio * 100).toFixed(1)),
-          'Lowest Prod Ratio (%)': Number((it.lowestProdRatio * 100).toFixed(1)),
-          'Lowest Operator': it.lowestOperator,
-          'Lowest Alasan': it.lowestAlasan,
-          'First Date': it.firstDate,
-          'Last Date': it.lastDate,
-          'Semua Masalah Tercatat': it.allCauses
-        }));
+        const topItemExportColumns = [
+          { key: 'rank', label: 'Rank', value: (it, idx) => idx + 1 },
+          { key: 'itemCode', label: 'Item Code', value: it => it.itemCode },
+          { key: 'description', label: 'Description', value: it => it.description },
+          { key: 'linesInvolved', label: 'Lines Involved', value: it => it.linesInvolved },
+          { key: 'totalOps', label: 'Total Ops', value: it => it.totalOps },
+          { key: 'totalFailures', label: 'Total Failures', value: it => it.totalFailures },
+          { key: 'moderate', label: 'Moderate (50%-Cutoff)', value: it => it.moderate },
+          { key: 'severe', label: 'Severe (<50%)', value: it => it.severe },
+          { key: 'failurePct', label: 'Failure %', value: it => Number((it.failurePct * 100).toFixed(1)) },
+          { key: 'masterScore', label: 'Master Score', value: it => Number(it.masterScore.toFixed(3)) },
+          { key: 'avgProdRatio', label: 'Avg Prod Ratio (%)', value: it => Number((it.avgProdRatio * 100).toFixed(1)) },
+          { key: 'lowestProdRatio', label: 'Lowest Prod Ratio (%)', value: it => Number((it.lowestProdRatio * 100).toFixed(1)) },
+          { key: 'lowestOperator', label: 'Lowest Operator', value: it => it.lowestOperator },
+          { key: 'lowestAlasan', label: 'Lowest Alasan', value: it => it.lowestAlasan },
+          { key: 'firstDate', label: 'First Date', value: it => it.firstDate },
+          { key: 'lastDate', label: 'Last Date', value: it => it.lastDate },
+          { key: 'allCauses', label: 'Semua Masalah Tercatat', value: it => it.allCauses }
+        ].filter(column => !topItemHiddenColumns.has(column.key));
+
+        const s3 = topItems.map((it, idx) =>
+          Object.fromEntries(topItemExportColumns.map(column => [column.label, column.value(it, idx)]))
+        );
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s3.length ? s3 : [{ Info: 'Tidak ada item < Cutoff' }]), 'Analisa Top Item');
 
         // Sheet 4: Pencapaian Leader
