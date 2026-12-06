@@ -3955,7 +3955,7 @@
         }));
 
       const plantHeading = document.querySelector('header h1')?.textContent || 'PERFORMANCE ASSEMBLING';
-      const plantName = plantHeading.replace(/PERFORMANCE\\s+ASSEMBLING\\s*[—-]*/i, '').trim() || 'PLANT';
+      const plantName = plantHeading.replace(/PERFORMANCE\s+ASSEMBLING\s*[—-]*/i, '').trim() || 'PLANT';
       const monthName = MONTH_NAMES_ID[month].toUpperCase();
       const lastDay = new Date(year, month, 0).getDate();
       const periodLabel = `01 - ${String(lastDay).padStart(2, '0')} ${monthName} ${year}`;
