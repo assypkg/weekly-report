@@ -81,9 +81,9 @@
     .filter-drawer .drawer-accordion > button { min-height: 68px; padding: 13px 15px; }
     .filter-drawer .drawer-accordion-body { padding: 15px; }
     .filter-drawer .drawer-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
-    .filter-drawer .drawer-form-grid > .lg\\:col-span-2,
-    .filter-drawer .drawer-form-grid > .lg\\:col-span-4,
-    .filter-drawer .drawer-form-grid > .sm\\:col-span-2 { grid-column: span 2 / span 2 !important; }
+    .filter-drawer .drawer-form-grid > [class~="lg:col-span-2"],
+    .filter-drawer .drawer-form-grid > [class~="lg:col-span-4"],
+    .filter-drawer .drawer-form-grid > [class~="sm:col-span-2"] { grid-column: span 2 / span 2 !important; }
     .filter-drawer .drawer-export-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .filter-drawer .drawer-export-grid button { width: 100%; min-width: 0; min-height: 44px; justify-content: flex-start; text-align: left; margin-left: 0; white-space: normal; }
     @media (max-width: 520px) {
@@ -91,9 +91,9 @@
       .filter-drawer .drawer-filter-grid,
       .filter-drawer .drawer-form-grid,
       .filter-drawer .drawer-export-grid { grid-template-columns: minmax(0, 1fr) !important; }
-      .filter-drawer .drawer-form-grid > .lg\\:col-span-2,
-      .filter-drawer .drawer-form-grid > .lg\\:col-span-4,
-      .filter-drawer .drawer-form-grid > .sm\\:col-span-2 { grid-column: auto !important; }
+      .filter-drawer .drawer-form-grid > [class~="lg:col-span-2"],
+      .filter-drawer .drawer-form-grid > [class~="lg:col-span-4"],
+      .filter-drawer .drawer-form-grid > [class~="sm:col-span-2"] { grid-column: auto !important; }
       .filter-drawer .drawer-filter-grid label { min-height: 0; }
     }
 
