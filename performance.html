@@ -2421,7 +2421,7 @@
                 const text = String(value === undefined || value === null ? '' : value).trim();
                 return text === '' || /^[+-]?\d[\d.,\s]*$/.test(text);
             };
-            const getWeekCells = row => row.length >= 5 ? row.slice(-5) : row.slice();
+            const getWeekCells = row => row.length >= 6 ? row.slice(-6) : row.slice();
 
             // Jika label baris ikut tersalin, pilih hanya baris kategori yang dipilih.
             const labeledRows = rows.filter(row => {
@@ -2442,7 +2442,7 @@
 
             if (!dataRows.length) {
                 const status = document.getElementById('performance-paste-status');
-                if (status) status.textContent = 'Data belum terbaca. Pastikan yang disalin berisi angka Week 1–5.';
+                if (status) status.textContent = 'Data belum terbaca. Pastikan yang disalin berisi angka Week 1–6.';
                 return;
             }
 
@@ -2451,9 +2451,10 @@
             let filled = 0;
             let ignored = 0;
             let touchedWeek5 = false;
+            let touchedWeek6 = false;
 
             const setValue = (week, field, rawValue) => {
-                if (week < 1 || week > 5) { ignored++; return; }
+                if (week < 1 || week > 6) { ignored++; return; }
                 const input = document.getElementById('in-' + section + '-w' + week + '-' + field);
                 if (!input) { ignored++; return; }
                 const value = String(rawValue === undefined || rawValue === null ? '' : rawValue).trim();
@@ -2466,16 +2467,21 @@
                 }
                 filled++;
                 if (week === 5) touchedWeek5 = true;
+                if (week === 6) touchedWeek6 = true;
             };
 
-            firstRow.slice(0, 5).forEach((value, index) => setValue(index + 1, baseField, value));
+            firstRow.slice(0, 6).forEach((value, index) => setValue(index + 1, baseField, value));
             if (secondRow) {
-                secondRow.slice(0, 5).forEach((value, index) => setValue(index + 1, 'act', value));
+                secondRow.slice(0, 6).forEach((value, index) => setValue(index + 1, 'act', value));
             }
 
             if (touchedWeek5) {
                 const week5Toggle = document.getElementById('toggle-w5');
                 if (week5Toggle) week5Toggle.checked = true;
+            }
+            if (touchedWeek6) {
+                const week6Toggle = document.getElementById('toggle-w6');
+                if (week6Toggle) week6Toggle.checked = true;
             }
 
             calcMatrixPerformance();
@@ -2486,13 +2492,13 @@
                     : section === 'b' ? 'Production Time (jam)' : 'Pemakaian Operator';
                 status.textContent = 'Berhasil: ' + filled + ' sel ' + categoryName +
                     (secondRow ? ' (Planning dan Actual Planning)' : ' (Planning/Std saja)') +
-                    (touchedWeek5 ? ', Week 5 diaktifkan.' : '.');
+                    (touchedWeek5 || touchedWeek6 ? ', Week 5/6 diaktifkan.' : '.');
             }
         }
 
         function handlePerformanceMatrixPaste(event) {
             const match = event.target && event.target.id
-                ? event.target.id.match(/^in-([abc])-w([1-5])-(plan|act|std)$/)
+                ? event.target.id.match(/^in-([abc])-w([1-6])-(plan|act|std)$/)
                 : null;
             if (!match) return;
 
@@ -2514,9 +2520,10 @@
             let ignored = 0;
             let lastWeek = startWeek;
             let touchedWeek5 = false;
+            let touchedWeek6 = false;
 
             const setPerformanceValue = (week, field, rawValue) => {
-                if (week > 5 || week < 1) {
+                if (week > 6 || week < 1) {
                     ignored++;
                     return;
                 }
@@ -2545,6 +2552,7 @@
                 filled++;
                 lastWeek = Math.max(lastWeek, week);
                 if (week === 5) touchedWeek5 = true;
+                if (week === 6) touchedWeek6 = true;
             };
 
             const fillAcrossWeeks = (values, field) => {
@@ -2575,6 +2583,10 @@
             if (touchedWeek5) {
                 const week5Toggle = document.getElementById('toggle-w5');
                 if (week5Toggle) week5Toggle.checked = true;
+            }
+            if (touchedWeek6) {
+                const week6Toggle = document.getElementById('toggle-w6');
+                if (week6Toggle) week6Toggle.checked = true;
             }
 
             calcMatrixPerformance();
