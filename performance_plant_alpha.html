@@ -87,10 +87,7 @@
       .print-break-inside {
         break-inside: avoid;
       }
-      @page {
-        size: landscape;
-        margin: 10mm;
-      }
+
     }
 
     .print-report-area { display: none; }
@@ -4492,7 +4489,6 @@
             <div class="print-banner-period">${escapeHtml(periodBadge)}</div>
           </header>
           ${printSectionTitle('1', 'PERFORMANCE ASSEMBLY', '#1a237e')}
-          <div class="print-subsection-title">A. PERFORMANCE</div>
           ${printWeeklyMetricTable('A. PERFORMANCE', columns, performanceRows)}
           ${printWeeklyMetricTable('B. PRODUCTION TIME', columns, timeRows)}
           ${printWeeklyMetricTable('C. PEMAKAIAN OPERATOR', columns, operatorRows)}
