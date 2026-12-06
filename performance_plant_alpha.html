@@ -535,38 +535,31 @@
 
     <!-- ==================== TAB NAVIGASI UTAMA ==================== -->
     <nav class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-1.5 flex overflow-x-auto custom-scroll gap-1.5">
+      <button type="button" id="tabBtn-performance" onclick="switchTab('performance')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-display font-bold transition cursor-pointer">
+        1. Performance
+      </button>
       <button type="button" id="tabBtn-kpi" onclick="switchTab('kpi')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-display font-bold transition cursor-pointer">
-        1. KPI Tracker &amp; Drill-Down
+        2. KPI Tracker &amp; Drill-Down
       </button>
       <button type="button" id="tabBtn-topitem" onclick="switchTab('topitem')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-display font-bold transition cursor-pointer">
-        2. Analisa Top Item (&lt; Cutoff)
+        3. Analisa Top Item (&lt; Cutoff)
       </button>
       <button type="button" id="tabBtn-leader" onclick="switchTab('leader')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-display font-bold transition cursor-pointer">
-        3. Pencapaian Leader &amp; Mingguan
+        4. Pencapaian Leader &amp; Mingguan
       </button>
       <button type="button" id="tabBtn-daily" onclick="switchTab('daily')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-display font-bold transition cursor-pointer">
-        4. Pencapaian Harian
+        5. Pencapaian Harian
       </button>
       <button type="button" id="tabBtn-data" onclick="switchTab('data')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-display font-bold transition cursor-pointer">
-        5. Data Input (Assembly Line)
+        6. Data Input (Assembly Line)
       </button>
     </nav>
 
-    <!-- ==================== TAB 1: KPI TRACKER & DRILL-DOWN ==================== -->
-    <section id="tab-kpi" class="tab-panel space-y-5">
-
-      <!-- Audit Alert Banner Otomatis -->
-      <div id="auditAlertBanner" class="hidden rounded-2xl border-2 border-[#c62828] bg-red-50 px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
-        <div class="flex items-start gap-3">
-          <div class="w-9 h-9 rounded-xl bg-[#c62828] text-white flex items-center justify-center shrink-0 font-bold text-lg">!</div>
-          <div>
-            <h4 class="font-display font-bold text-sm text-[#c62828]">PERINGATAN AUDIT DATA — MASALAH UTAMA BELUM LENGKAP</h4>
-            <p id="auditAlertText" class="text-xs sm:text-sm text-red-900 mt-0.5"></p>
-          </div>
-        </div>
-        <button type="button" onclick="jumpToUncategorized()" class="no-print shrink-0 px-4 py-2 rounded-xl bg-[#c62828] hover:bg-red-800 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
-          Periksa &amp; Lengkapi Sekarang →
-        </button>
+    <!-- ==================== TAB 1: PERFORMANCE ==================== -->
+    <section id="tab-performance" class="tab-panel space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 sm:px-5 py-3">
+        <h3 class="font-display font-bold text-sm sm:text-base text-[#1a237e]">A. PERFORMANCE</h3>
+        <p class="text-xs text-slate-500 mt-1">Ringkasan pencapaian produksi pada periode filter aktif.</p>
       </div>
 
       <!-- KPI Grid Cards (6 Kartu) -->
@@ -639,6 +632,38 @@
         </div>
       </section>
 
+      <!-- D. DIAGRAM PARETO -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 print-break-inside">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-display font-bold text-sm sm:text-base text-[#1a237e]">D. DIAGRAM PARETO — MASALAH UTAMA</h3>
+            <p class="text-xs text-slate-500 mt-1">Jumlah kasus di bawah cutoff dan persentase kumulatif setiap kategori.</p>
+          </div>
+          <span class="text-[11px] text-slate-500 font-semibold">Batang: jumlah kasus • Garis: kumulatif (%)</span>
+        </div>
+        <div class="relative h-[340px] sm:h-[390px] w-full">
+          <canvas id="chartPareto"></canvas>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== TAB 2: KPI TRACKER & DRILL-DOWN ==================== -->
+    <section id="tab-kpi" class="tab-panel space-y-5">
+
+      <!-- Audit Alert Banner Otomatis -->
+      <div id="auditAlertBanner" class="hidden rounded-2xl border-2 border-[#c62828] bg-red-50 px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-[#c62828] text-white flex items-center justify-center shrink-0 font-bold text-lg">!</div>
+          <div>
+            <h4 class="font-display font-bold text-sm text-[#c62828]">PERINGATAN AUDIT DATA — MASALAH UTAMA BELUM LENGKAP</h4>
+            <p id="auditAlertText" class="text-xs sm:text-sm text-red-900 mt-0.5"></p>
+          </div>
+        </div>
+        <button type="button" onclick="jumpToUncategorized()" class="no-print shrink-0 px-4 py-2 rounded-xl bg-[#c62828] hover:bg-red-800 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+          Periksa &amp; Lengkapi Sekarang →
+        </button>
+      </div>
+
       <!-- Tabel Primary Cause Category & Rekap Mesin -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <!-- Primary Cause Category (8 cols) -->
@@ -694,20 +719,9 @@
         </div>
       </div>
 
-      <!-- 2 Grafik Interaktif Chart.js -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 print-break-inside">
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h4 class="font-display font-bold text-sm sm:text-base text-[#1a237e]">Grafik Kasus Masalah Utama (&lt; <span class="lblCutoff">85%</span>)</h4>
-              <p class="text-xs text-slate-500">Jumlah operasi dengan Prod. Ratio di bawah target</p>
-            </div>
-          </div>
-          <div class="relative h-72 w-full">
-            <canvas id="chartPrimaryCause"></canvas>
-          </div>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 print-break-inside">
+      <!-- Grafik Masalah Mesin untuk analisis KPI -->
+      <div class="grid grid-cols-1 gap-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 print-break-inside max-w-5xl w-full">
           <div class="flex items-center justify-between mb-3">
             <div>
               <h4 class="font-display font-bold text-sm sm:text-base text-[#6a1b9a]">Grafik Masalah Mesin (&lt; <span class="lblCutoff">85%</span> vs Total Kasus)</h4>
@@ -721,7 +735,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: ANALISA TOP ITEM (< CUTOFF) ==================== -->
+    <!-- ==================== TAB 3: ANALISA TOP ITEM (< CUTOFF) ==================== -->
     <section id="tab-topitem" class="tab-panel hidden space-y-4">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="bg-gradient-to-r from-[#1a237e] to-[#6a1b9a] text-white px-5 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -766,7 +780,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 3: PENCAPAIAN LEADER & MINGGUAN ==================== -->
+    <!-- ==================== TAB 4: PENCAPAIAN LEADER & MINGGUAN ==================== -->
     <section id="tab-leader" class="tab-panel hidden space-y-5">
       <!-- Report Per Week (Siklus Kamis - Rabu) -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-break-inside">
@@ -834,7 +848,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: PENCAPAIAN HARIAN ==================== -->
+    <!-- ==================== TAB 5: PENCAPAIAN HARIAN ==================== -->
     <section id="tab-daily" class="tab-panel hidden space-y-5">
       <!-- Grafik Batang Pencapaian Harian -->      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 print-break-inside">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
@@ -874,7 +888,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 5: DATA INPUT (ASSEMBLY LINE) ==================== -->
+    <!-- ==================== TAB 6: DATA INPUT (ASSEMBLY LINE) ==================== -->
     <section id="tab-data" class="tab-panel hidden space-y-4">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -1042,10 +1056,10 @@
     let pendingImportJobs = [];
     let currentDrilldownRows = [];
     let currentDrilldownName = 'Drilldown';
-    let activeTab = 'kpi';
+    let activeTab = 'performance';
 
     // Instance Chart.js
-    let chartPrimaryInstance = null;
+    let chartParetoInstance = null;
     let chartMachineInstance = null;
     let chartDailyInstance = null;
 
@@ -1374,7 +1388,7 @@
       loadFromStorage();
 
       // Set tab aktif default & render seluruh tampilan
-      switchTab('kpi');
+      switchTab('performance');
       resetJobForm();
       renderAll();
     }
@@ -1516,7 +1530,8 @@
         btn.classList.add('bg-[#1a237e]', 'text-white', 'shadow-sm');
       }
 
-      // Render ulang grafik jika berpindah ke tab yang memiliki Chart.js
+      // Render ulang grafik saat tab berpindah agar ukuran canvas akurat.
+      if (tabKey === 'performance') renderPerformanceTab();
       if (tabKey === 'kpi') renderKpiTab();
       if (tabKey === 'daily') renderDailyTab();
     }
@@ -2181,6 +2196,7 @@
       document.getElementById('emptyOnboardingBanner').classList.toggle('hidden', allJobs.length > 0);
 
       // Render semua modul
+      renderPerformanceTab();
       renderKpiTab();
       renderTopItems();
       renderLeaderTab();
@@ -2321,20 +2337,17 @@
       document.getElementById('operatorUsageTableBody').innerHTML = renderRows(operatorRows);
     }
 
-    /* ---------------------- TAB 1: KPI TRACKER & DRILL-DOWN ---------------------- */
-    function renderKpiTab() {
-      const { cutoff, cutoffPct, breakdownMode } = getFilterState();
+    /* ---------------------- TAB 1: PERFORMANCE ---------------------- */
+    function renderPerformanceTab() {
+      const { cutoff, cutoffPct } = getFilterState();
       const jobs = getFilteredJobs();
-      renderWeeklyTimeOperatorTables(jobs);
-
       const totalOps = jobs.length;
       const belowJobs = jobs.filter(j => j.prodRatio < cutoff);
       const belowCount = belowJobs.length;
       const failRate = totalOps > 0 ? belowCount / totalOps : 0;
       const passRate = totalOps > 0 ? (totalOps - belowCount) / totalOps : 0;
-
-      const totalAct = jobs.reduce((s, j) => s + (j.actQty || 0), 0);
-      const totalPlan = jobs.reduce((s, j) => s + (j.stdQty || 0), 0);
+      const totalAct = jobs.reduce((sum, j) => sum + (j.actQty || 0), 0);
+      const totalPlan = jobs.reduce((sum, j) => sum + (j.stdQty || 0), 0);
       const avgAch = totalPlan > 0 ? totalAct / totalPlan : 0;
 
       document.getElementById('kpiTotalOps').textContent = fmtNum(totalOps);
@@ -2356,6 +2369,102 @@
         cardAvgAch.classList.remove('border-t-[#c62828]');
         cardAvgAch.classList.add('border-t-[#2e7d32]');
       }
+
+      renderWeeklyTimeOperatorTables(jobs);
+      if (typeof Chart !== 'undefined') renderParetoChart(jobs, cutoff, cutoffPct);
+    }
+
+    function renderParetoChart(jobs, cutoff, cutoffPct) {
+      const canvas = document.getElementById('chartPareto');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const paretoRows = PRIMARY_CAUSES
+        .map(category => ({
+          category,
+          count: jobs.filter(j => j.primaryCause === category && j.prodRatio < cutoff).length
+        }))
+        .filter(row => row.count > 0)
+        .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+
+      const totalCases = paretoRows.reduce((sum, row) => sum + row.count, 0);
+      let running = 0;
+      const cumulative = paretoRows.map(row => {
+        running += row.count;
+        return totalCases > 0 ? Number((running / totalCases * 100).toFixed(2)) : 0;
+      });
+
+      if (chartParetoInstance) chartParetoInstance.destroy();
+      chartParetoInstance = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels: paretoRows.map(row => row.category),
+          datasets: [
+            {
+              type: 'bar',
+              label: `Jumlah Kasus (< ${cutoffPct}%)`,
+              data: paretoRows.map(row => row.count),
+              backgroundColor: '#c62828',
+              borderRadius: 5,
+              yAxisID: 'y',
+              order: 2
+            },
+            {
+              type: 'line',
+              label: 'Persentase Kumulatif',
+              data: cumulative,
+              borderColor: '#1a237e',
+              backgroundColor: '#1a237e',
+              pointBackgroundColor: '#1a237e',
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              borderWidth: 2.5,
+              tension: 0.15,
+              yAxisID: 'y1',
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } },
+            tooltip: {
+              callbacks: {
+                label: context => context.dataset.yAxisID === 'y1'
+                  ? ` Kumulatif: ${Number(context.raw).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`
+                  : ` Kasus: ${fmtNum(context.raw)}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 },
+              title: { display: true, text: 'Jumlah Kasus' },
+              grid: { color: '#f1f5f9' }
+            },
+            y1: {
+              beginAtZero: true,
+              min: 0,
+              max: 100,
+              position: 'right',
+              ticks: { callback: value => `${value}%` },
+              title: { display: true, text: 'Kumulatif (%)' },
+              grid: { drawOnChartArea: false }
+            },
+            x: { grid: { display: false }, ticks: { font: { size: 10, weight: '600' } } }
+          }
+        }
+      });
+    }
+
+    /* ---------------------- TAB 2: KPI TRACKER & DRILL-DOWN ---------------------- */
+    function renderKpiTab() {
+      const { cutoff, cutoffPct, breakdownMode } = getFilterState();
+      const jobs = getFilteredJobs();
+      const belowJobs = jobs.filter(j => j.prodRatio < cutoff);
 
       // Audit Alert: Job < Cutoff tanpa Masalah Utama valid
       const missingCauseJobs = belowJobs.filter(j => !j.primaryCause || !PRIMARY_CAUSES.includes(j.primaryCause));
@@ -2464,44 +2573,16 @@
 
       // Render 2 Grafik KPI jika Chart.js tersedia
       if (typeof Chart !== 'undefined') {
-        renderKpiCharts(causeStats, machineStats, cutoffPct);
+        renderKpiCharts(machineStats, cutoffPct);
       }
     }
 
-    function renderKpiCharts(causeStats, machineStats, cutoffPct) {
-      // Grafik 1: Masalah Utama (< Cutoff)
-      const ctx1 = document.getElementById('chartPrimaryCause');
-      if (chartPrimaryInstance) chartPrimaryInstance.destroy();
-      chartPrimaryInstance = new Chart(ctx1, {
-        type: 'bar',
-        data: {
-          labels: causeStats.map(c => c.cat),
-          datasets: [{
-            label: `Kasus < ${cutoffPct}%`,
-            data: causeStats.map(c => c.prodBelow),
-            backgroundColor: causeStats.map(c => c.prodBelow > 0 ? '#c62828' : '#cbd5e1'),
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          indexAxis: 'y',
-          plugins: {
-            legend: { display: false },
-            tooltip: { callbacks: { label: ctx => ` ${ctx.raw} kasus (< ${cutoffPct}%)` } }
-          },
-          scales: {
-            x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
-            y: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
-          }
-        }
-      });
-
-      // Grafik 2: Masalah Mesin (< Cutoff vs Total)
-      const ctx2 = document.getElementById('chartMachineIssue');
+    function renderKpiCharts(machineStats, cutoffPct) {
+      // Grafik masalah mesin tetap menjadi visual pendukung pada KPI Tracker.
+      const ctx = document.getElementById('chartMachineIssue');
+      if (!ctx || typeof Chart === 'undefined') return;
       if (chartMachineInstance) chartMachineInstance.destroy();
-      chartMachineInstance = new Chart(ctx2, {
+      chartMachineInstance = new Chart(ctx, {
         type: 'bar',
         data: {
           labels: machineStats.map(m => m.mName),
