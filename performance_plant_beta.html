@@ -768,15 +768,25 @@
         <div class="no-print flex justify-end px-4 py-2 border-b border-slate-100 bg-white">
           <details class="relative">
             <summary class="list-none cursor-pointer px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-700 text-xs font-bold">Atur Kolom Top Item ▾</summary>
-            <div class="absolute right-0 top-full mt-1 z-20 min-w-[245px] rounded-xl border border-slate-200 bg-white p-3 shadow-xl flex flex-col gap-2 text-xs">
+            <div class="absolute right-0 top-full mt-1 z-20 min-w-[245px] max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-xl flex flex-col gap-2 text-xs">
               <span class="font-bold text-slate-700 mb-1">Centang untuk menampilkan kolom</span>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="rank" onchange="setTopItemColumnVisible('rank', this.checked)"> Rank</label>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="itemCode" onchange="setTopItemColumnVisible('itemCode', this.checked)"> Item Code</label>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="description" onchange="setTopItemColumnVisible('description', this.checked)"> Description</label>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="linesInvolved" onchange="setTopItemColumnVisible('linesInvolved', this.checked)"> Lines Involved</label>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="totalOps" onchange="setTopItemColumnVisible('totalOps', this.checked)"> Total Ops</label>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="totalFailures" onchange="setTopItemColumnVisible('totalFailures', this.checked)"> Total Failures</label>
               <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="moderate" onchange="setTopItemColumnVisible('moderate', this.checked)"> Moderate (50%–Cutoff)</label>
               <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="severe" onchange="setTopItemColumnVisible('severe', this.checked)"> Severe (&lt;50%)</label>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="failurePct" onchange="setTopItemColumnVisible('failurePct', this.checked)"> Failure %</label>
               <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="masterScore" onchange="setTopItemColumnVisible('masterScore', this.checked)"> Master Score</label>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="avgProdRatio" onchange="setTopItemColumnVisible('avgProdRatio', this.checked)"> Avg Prod Ratio</label>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="lowestProdRatio" onchange="setTopItemColumnVisible('lowestProdRatio', this.checked)"> Lowest Prod Ratio</label>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="lowestOperator" onchange="setTopItemColumnVisible('lowestOperator', this.checked)"> Lowest Operator</label>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="lowestAlasan" onchange="setTopItemColumnVisible('lowestAlasan', this.checked)"> Lowest Alasan</label>
               <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="firstDate" onchange="setTopItemColumnVisible('firstDate', this.checked)"> First Date</label>
               <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="lastDate" onchange="setTopItemColumnVisible('lastDate', this.checked)"> Last Date</label>
               <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="allCauses" onchange="setTopItemColumnVisible('allCauses', this.checked)"> Semua Masalah Tercatat</label>
-              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="linesInvolved" onchange="setTopItemColumnVisible('linesInvolved', this.checked)"> Lines Involved</label>
               <button type="button" onclick="resetTopItemColumns()" class="mt-1 px-2 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Reset tampilan kolom</button>
             </div>
           </details>
@@ -1105,12 +1115,22 @@
     let topItemHiddenColumns = new Set(TOP_ITEM_DEFAULT_HIDDEN_COLUMNS);
 
     const DRILLDOWN_HIDEABLE_COLUMNS = [
+      { key: 'rowNo', label: 'No.' },
+      { key: 'date', label: 'Tanggal' },
+      { key: 'kpLine', label: 'KP Line' },
       { key: 'lineShift', label: 'Line/Shift' },
+      { key: 'itemCode', label: 'Item Code' },
+      { key: 'description', label: 'Description' },
       { key: 'planActTime', label: 'Plan / Act (Jam)' },
+      { key: 'stdActQty', label: 'Std / Act Qty' },
       { key: 'pctPlan', label: '% Plan' },
+      { key: 'prodRatio', label: 'Prod. Ratio' },
       { key: 'primaryCause', label: 'Masalah Utama' },
-      { key: 'machine', label: 'Mesin' }
+      { key: 'machine', label: 'Mesin' },
+      { key: 'remarks', label: 'Keterangan' },
+      { key: 'edit', label: 'Edit' }
     ];
+    let currentDrilldownColumnPreset = '';
     let currentDrilldownVisibleColumns = new Set([
       'rowNo', 'date', 'kpLine', 'lineShift', 'itemCode', 'description',
       'planActTime', 'stdActQty', 'pctPlan', 'prodRatio', 'primaryCause',
@@ -2754,6 +2774,7 @@
 
     function configureDrilldownColumns(preset) {
       const normalized = String(preset || '').toLowerCase();
+      currentDrilldownColumnPreset = preset || '';
       const hidden = [];
       if (normalized.includes('perbaikan mesin')) {
         hidden.push('lineShift', 'planActTime', 'pctPlan', 'primaryCause', 'machine');
@@ -2775,11 +2796,19 @@
           return `<label class="flex items-center gap-2 text-slate-700 font-medium">
             <input type="checkbox" data-drilldown-toggle="${column.key}" ${checked}
               onchange="setDrilldownColumnVisible('${column.key}', this.checked)">
-            Tampilkan: ${column.label}
+            ${column.label}
           </label>`;
-        }).join('');
+        }).join('') + `
+          <button type="button" onclick="resetDrilldownColumns()" class="mt-2 px-2 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+            Reset sesuai default
+          </button>`;
       }
       applyDrilldownColumnVisibility();
+    }
+
+    function resetDrilldownColumns() {
+      configureDrilldownColumns(currentDrilldownColumnPreset);
+      showToast('Tampilan kolom dikembalikan ke pengaturan default.', 'info');
     }
 
     function getDrilldownVisibleColumnCount() {
