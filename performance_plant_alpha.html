@@ -2711,7 +2711,7 @@
         (breakdownMode === 'ALL' || j.prodRatio < cutoff)
       );
       const modeText = breakdownMode === 'ALL' ? 'Mode: Semua Kasus' : `Mode: Hanya < ${cutoffPct}%`;
-      openDrilldownModal(`Breakdown Masalah Utama — ${category}`, `${modeText} • Terurut dari Productivity Ratio terendah`, jobs, `Breakdown_${category}`);
+      openDrilldownModal(`Breakdown Masalah Utama — ${category}`, `${modeText} • Terurut dari Productivity Ratio terendah`, jobs, `Breakdown_${category}`, category);
     }
 
     function openMachineDrilldown(machineName) {
@@ -2739,11 +2739,12 @@
       openDrilldownModal(`Rincian Operasi Tanggal ${fmtDateDisplay(isoDate)}`, `Seluruh job pada hari tersebut • Terurut dari Prod. Ratio terendah`, jobs, `Harian_${isoDate}`);
     }
 
-    function openDrilldownModal(title, subtitle, rows, exportFileName) {
+    function openDrilldownModal(title, subtitle, rows, exportFileName, columnPreset = '') {
       const { cutoff } = getFilterState();
       const sorted = [...rows].sort((a, b) => a.prodRatio - b.prodRatio || a.date.localeCompare(b.date));
       currentDrilldownRows = sorted;
       currentDrilldownName = exportFileName;
+      configureDrilldownColumns(columnPreset || title);
 
       document.getElementById('drilldownTitle').textContent = title;
       document.getElementById('drilldownSubtitle').textContent = subtitle;
@@ -2761,32 +2762,33 @@
 
       const tbody = document.getElementById('drilldownTableBody');
       if (sorted.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="14" class="px-4 py-10 text-center text-slate-400 font-medium">Tidak ada data sesuai filter aktif.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${getDrilldownVisibleColumnCount()}" class="px-4 py-10 text-center text-slate-400 font-medium">Tidak ada data sesuai filter aktif.</td></tr>`;
       } else {
         tbody.innerHTML = sorted.map((j, idx) => `
           <tr class="hover:bg-slate-50">
-            <td class="px-3 py-2 text-center text-slate-400">${idx + 1}</td>
-            <td class="px-3 py-2 whitespace-nowrap font-medium">${fmtDateDisplay(j.date)}</td>
-            <td class="px-3 py-2 whitespace-nowrap font-semibold text-[#1a237e]">${escapeHtml(j.kpLine)}</td>
-            <td class="px-3 py-2 text-center whitespace-nowrap">${escapeHtml(j.lineNo || '-')} / S${escapeHtml(j.shift || '-')}</td>
-            <td class="px-3 py-2 whitespace-nowrap font-mono font-semibold">${escapeHtml(j.itemCode)}</td>
-            <td class="px-3 py-2">${escapeHtml(j.description || '-')}</td>
-            <td class="px-3 py-2 text-right whitespace-nowrap">${fmtNum(j.durPlan, 1)} / ${fmtNum(j.actTime, 1)}</td>
-            <td class="px-3 py-2 text-right whitespace-nowrap">${fmtNum(j.stdQty)} / <strong>${fmtNum(j.actQty)}</strong></td>
-            <td class="px-3 py-2 text-right">${fmtPct(j.pctPlan)}</td>
-            <td class="px-3 py-2 text-right">
+            <td data-drilldown-col="rowNo" class="px-3 py-2 text-center text-slate-400">${idx + 1}</td>
+            <td data-drilldown-col="date" class="px-3 py-2 whitespace-nowrap font-medium">${fmtDateDisplay(j.date)}</td>
+            <td data-drilldown-col="kpLine" class="px-3 py-2 whitespace-nowrap font-semibold text-[#1a237e]">${escapeHtml(j.kpLine)}</td>
+            <td data-drilldown-col="lineShift" class="px-3 py-2 text-center whitespace-nowrap">${escapeHtml(j.lineNo || '-')} / S${escapeHtml(j.shift || '-')}</td>
+            <td data-drilldown-col="itemCode" class="px-3 py-2 whitespace-nowrap font-mono font-semibold">${escapeHtml(j.itemCode)}</td>
+            <td data-drilldown-col="description" class="px-3 py-2">${escapeHtml(j.description || '-')}</td>
+            <td data-drilldown-col="planActTime" class="px-3 py-2 text-right whitespace-nowrap">${fmtNum(j.durPlan, 1)} / ${fmtNum(j.actTime, 1)}</td>
+            <td data-drilldown-col="stdActQty" class="px-3 py-2 text-right whitespace-nowrap">${fmtNum(j.stdQty)} / <strong>${fmtNum(j.actQty)}</strong></td>
+            <td data-drilldown-col="pctPlan" class="px-3 py-2 text-right">${fmtPct(j.pctPlan)}</td>
+            <td data-drilldown-col="prodRatio" class="px-3 py-2 text-right">
               <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${getRatioBadgeClass(j.prodRatio, cutoff)}">${fmtPct(j.prodRatio)}</span>
             </td>
-            <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(j.primaryCause || '-')}</td>
-            <td class="px-3 py-2 whitespace-nowrap text-[#6a1b9a] font-medium">${escapeHtml(j.machineIssue || '-')}</td>
-            <td class="px-3 py-2">${escapeHtml(j.remarks || '-')}</td>
-            <td class="px-3 py-2 text-center">
+            <td data-drilldown-col="primaryCause" class="px-3 py-2 whitespace-nowrap">${escapeHtml(j.primaryCause || '-')}</td>
+            <td data-drilldown-col="machine" class="px-3 py-2 whitespace-nowrap text-[#6a1b9a] font-medium">${escapeHtml(j.machineIssue || '-')}</td>
+            <td data-drilldown-col="remarks" class="px-3 py-2">${escapeHtml(j.remarks || '-')}</td>
+            <td data-drilldown-col="edit" class="px-3 py-2 text-center">
               <button type="button" onclick="startEditJob('${j.id}')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-[#1a237e] text-[#1a237e] hover:text-white font-bold transition cursor-pointer">Edit</button>
             </td>
           </tr>
         `).join('');
       }
 
+      applyDrilldownColumnVisibility();
       showModal('drilldownModal');
     }
 
@@ -2795,54 +2797,30 @@
         showToast('Tidak ada data untuk diekspor.', 'warning');
         return;
       }
-      const rows = currentDrilldownRows.map((j, i) => ({
-        'No': i + 1,
-        'Tanggal': j.date,
-        'KP Line': j.kpLine,
-        'Nomor Line': j.lineNo,
-        'Shift': j.shift,
-        'Item Code': j.itemCode,
-        'Description': j.description,
-        'Durasi Plan (Jam)': j.durPlan,
-        'Actual Time (Jam)': j.actTime,
-        'Standard Qty': j.stdQty,
-        'Actual Qty': j.actQty,
-        '% Plan vs Hasil': Number((j.pctPlan * 100).toFixed(1)),
-        'Prod. Ratio (%)': Number((j.prodRatio * 100).toFixed(1)),
-        'Masalah Utama': j.primaryCause,
-        'Masalah Mesin': j.machineIssue,
-        'Keterangan': j.remarks
-      }));
+      const columns = [
+        { key: 'rowNo', label: 'No', value: (j, i) => i + 1 },
+        { key: 'date', label: 'Tanggal', value: j => j.date },
+        { key: 'kpLine', label: 'KP Line', value: j => j.kpLine },
+        { key: 'lineShift', label: 'Line/Shift', value: j => `${j.lineNo || '-'} / S${j.shift || '-'}` },
+        { key: 'itemCode', label: 'Item Code', value: j => j.itemCode },
+        { key: 'description', label: 'Description', value: j => j.description },
+        { key: 'planActTime', label: 'Plan / Act (Jam)', value: j => `${fmtNum(j.durPlan, 1)} / ${fmtNum(j.actTime, 1)}` },
+        { key: 'stdActQty', label: 'Std / Act Qty', value: j => `${fmtNum(j.stdQty)} / ${fmtNum(j.actQty)}` },
+        { key: 'pctPlan', label: '% Plan', value: j => Number((j.pctPlan * 100).toFixed(1)) },
+        { key: 'prodRatio', label: 'Prod. Ratio (%)', value: j => Number((j.prodRatio * 100).toFixed(1)) },
+        { key: 'primaryCause', label: 'Masalah Utama', value: j => j.primaryCause },
+        { key: 'machine', label: 'Mesin', value: j => j.machineIssue },
+        { key: 'remarks', label: 'Keterangan', value: j => j.remarks }
+      ].filter(column => currentDrilldownVisibleColumns.has(column.key));
+
+      const rows = currentDrilldownRows.map((j, i) =>
+        Object.fromEntries(columns.map(column => [column.label, column.value(j, i)]))
+      );
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(rows);
       XLSX.utils.book_append_sheet(wb, ws, 'Detail');
       XLSX.writeFile(wb, `${currentDrilldownName.replace(/[^a-zA-Z0-9_-]/g, '_')}.xlsx`);
-      showToast('File Excel drill-down berhasil diunduh.', 'success');
-    }
-
-    function applyTopItemColumnVisibility() {
-      document.querySelectorAll('[data-top-item-col]').forEach(cell => {
-        cell.classList.toggle('column-hidden', topItemHiddenColumns.has(cell.dataset.topItemCol));
-      });
-      document.querySelectorAll('[data-top-item-toggle]').forEach(input => {
-        input.checked = !topItemHiddenColumns.has(input.dataset.topItemToggle);
-      });
-    }
-
-    function setTopItemColumnVisible(columnKey, isVisible) {
-      if (isVisible) topItemHiddenColumns.delete(columnKey);
-      else topItemHiddenColumns.add(columnKey);
-      applyTopItemColumnVisibility();
-    }
-
-    function resetTopItemColumns() {
-      topItemHiddenColumns = new Set(TOP_ITEM_DEFAULT_HIDDEN_COLUMNS);
-      applyTopItemColumnVisibility();
-      showToast('Tampilan kolom Top Item dikembalikan ke pengaturan awal.', 'info');
-    }
-
-    function getVisibleTopItemColumnCount() {
-      return document.querySelectorAll('#tab-topitem thead [data-top-item-col]:not(.column-hidden)').length;
+      showToast('File Excel drill-down berhasil diunduh sesuai kolom yang ditampilkan.', 'success');
     }
 
     /* ---------------------- TAB 2: ANALISA TOP ITEM (< CUTOFF) ---------------------- */
@@ -2932,7 +2910,7 @@
       const tbody = document.getElementById('topItemTableBody');
 
       if (displayList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-10 text-center text-slate-400 font-medium">Tidak ada item di bawah Cutoff (${cutoffPct}%) pada periode ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${getVisibleTopItemColumnCount()}" class="px-4 py-10 text-center text-slate-400 font-medium">Tidak ada item di bawah Cutoff (${cutoffPct}%) pada periode ini.</td></tr>`;
         applyTopItemColumnVisibility();
         return;
       }
@@ -2962,6 +2940,7 @@
           <td data-top-item-col="allCauses" class="px-3 py-2.5 text-slate-700">${escapeHtml(it.allCauses)}</td>
         </tr>
       `).join('');
+      applyTopItemColumnVisibility();
     }
 
     /* ---------------------- TAB 3: PENCAPAIAN LEADER & MINGGUAN (KAMIS–RABU) ---------------------- */
