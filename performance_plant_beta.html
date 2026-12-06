@@ -92,6 +92,145 @@
         margin: 10mm;
       }
     }
+
+    .print-report-area { display: none; }
+    @media print {
+      @page { size: A4 portrait; margin: 7mm; }
+      html, body {
+        width: 100% !important;
+        min-height: 0 !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+      body { display: block !important; }
+      body > *:not(#printReportArea) { display: none !important; }
+      #printReportArea {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        color: #172033 !important;
+        background: #ffffff !important;
+        font-family: Inter, Arial, sans-serif !important;
+        font-size: 8pt !important;
+      }
+      #printReportArea * {
+        box-sizing: border-box !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .print-page {
+        width: 100%;
+        page-break-after: always;
+        break-after: page;
+        overflow: visible;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .print-report-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 7.2pt;
+        line-height: 1.18;
+      }
+      .print-report-table th {
+        padding: 5px 4px;
+        color: #ffffff !important;
+        font-weight: 800;
+        text-align: center;
+        border: 1px solid #d8dee8;
+        overflow-wrap: anywhere;
+      }
+      .print-report-table td {
+        padding: 4px 5px;
+        border: 1px solid #d8dee8;
+        vertical-align: middle;
+        overflow-wrap: anywhere;
+        word-break: normal;
+      }
+      .print-report-table .total-row td {
+        font-weight: 800;
+        background: #e8edf6 !important;
+      }
+      .print-section-title {
+        color: #ffffff !important;
+        font-weight: 800;
+        letter-spacing: .25px;
+        padding: 6px 9px;
+        margin: 7px 0 3px;
+        border-radius: 3px;
+        font-size: 10pt;
+      }
+      .print-subsection-title {
+        color: #ffffff !important;
+        background: #1f2937 !important;
+        border-bottom: 2px solid #2563eb;
+        padding: 5px 8px;
+        margin: 5px 0 0;
+        font-weight: 800;
+        font-size: 8.5pt;
+      }
+      .print-keep { break-inside: avoid; page-break-inside: avoid; }
+      .print-small { font-size: 6.5pt; }
+      .print-banner {
+        height: 38mm;
+        padding: 7mm 8mm;
+        border-radius: 4mm;
+        color: #ffffff !important;
+        background: linear-gradient(115deg, #10194e 0%, #1a237e 56%, #3044a4 100%) !important;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        margin-bottom: 4mm;
+      }
+      .print-banner-label { font-size: 12pt; font-weight: 800; letter-spacing: .6px; }
+      .print-banner-plant { font-size: 27pt; line-height: 1; font-weight: 900; letter-spacing: 1.2px; }
+      .print-banner-period {
+        display: inline-block;
+        align-self: flex-start;
+        color: #ffffff !important;
+        background: #2e7d32 !important;
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 9pt;
+        font-weight: 800;
+      }
+      .print-weekly-charts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .print-trend-card { min-width: 0; }
+      .print-trend-card svg { display: block; width: 100%; height: auto; }
+      .print-pie-image {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 64mm;
+        object-fit: contain;
+      }
+      .print-pie-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 3mm;
+        padding: 3mm;
+        break-inside: avoid;
+      }
+      .print-kpi-grid {
+        display: grid;
+        grid-template-columns: 1.15fr .85fr;
+        gap: 4mm;
+      }
+      .print-issue-section { margin-top: 4mm; }
+      .print-quality-table { font-size: 7pt; }
+      .print-quality-table td { padding: 5px 4px; }
+      .print-no-wrap { white-space: nowrap; }
+    }
+
     .column-hidden { display: none !important; }
   </style>
 </head>
@@ -513,7 +652,7 @@
             <button type="button" onclick="exportDashboardPNG()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1a237e] hover:bg-[#283593] text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
               🖼️ Export Dashboard HD PNG
             </button>
-            <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+            <button type="button" onclick="printPerformanceReport()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
               🖨️ Print / Export PDF
             </button>
             <button type="button" onclick="backupJSON()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#6a1b9a] hover:bg-purple-800 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
@@ -1006,6 +1145,8 @@
   <footer class="no-print text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white mt-6">
     Performance Assembling — Plant Beta • 100% Client-Side Anti-Error System • Semua perhitungan berjalan real-time di browser
   </footer>
+
+  <div id="printReportArea" class="print-report-area" aria-hidden="true"></div>
 
   <!-- ==================== MODAL DRILL-DOWN DETAIL ==================== -->
   <div id="drilldownModal" onclick="if (event.target === this) closeModal('drilldownModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5">
@@ -4052,6 +4193,366 @@
         showToast('Gagal mengekspor Excel: ' + err.message, 'error');
       }
     }
+
+
+    /* ---------------------- PRINT REPORT A4 — FORMAT LAPORAN 4 HALAMAN ---------------------- */
+    function printReportTable(headers, rows, headerColor, extraClass = '') {
+      const head = headers.map((header, index) =>
+        `<th style="background:${headerColor}; ${index === 0 ? 'text-align:left;' : ''}">${header}</th>`
+      ).join('');
+      const body = rows.map(row => `<tr>${row.map(cell => `<td>${cell == null ? '' : cell}</td>`).join('')}</tr>`).join('');
+      return `<table class="print-report-table ${extraClass}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    function printSectionTitle(number, title, color) {
+      return `<div class="print-section-title" style="background:${color}">${number}. ${title}</div>`;
+    }
+
+    function createPrintTrendSvg(title, labels, values, barColor) {
+      const width = 360, height = 224;
+      const left = 32, right = 8, top = 22, bottom = 34;
+      const plotWidth = width - left - right;
+      const plotHeight = height - top - bottom;
+      const maxValue = Math.max(150, Math.ceil(Math.max(0, ...values) / 50) * 50);
+      const xFor = index => left + (labels.length <= 1 ? plotWidth / 2 : index * plotWidth / (labels.length - 1));
+      const yFor = value => top + plotHeight - (Math.max(0, value) / maxValue) * plotHeight;
+      const slot = plotWidth / Math.max(labels.length, 1);
+      const barWidth = Math.min(26, slot * 0.46);
+      const grid = [];
+      for (let value = 0; value <= maxValue; value += 50) {
+        const y = yFor(value);
+        grid.push(`<line x1="${left}" y1="${y}" x2="${width-right}" y2="${y}" stroke="#d7d7d7" stroke-width="1"/>`);
+        grid.push(`<text x="${left-7}" y="${y+3}" text-anchor="end" fill="#666" font-size="9">${value}</text>`);
+      }
+      const bars = values.map((value, index) => {
+        const x = xFor(index), y = yFor(value), h = Math.max(0, top + plotHeight - y);
+        return `<rect x="${x-barWidth/2}" y="${y}" width="${barWidth}" height="${h}" fill="${barColor}"/>`;
+      }).join('');
+      const linePoints = values.map((value, index) => `${xFor(index)},${yFor(value)}`).join(' ');
+      const points = values.map((value, index) => {
+        const x = xFor(index), y = yFor(value);
+        const label = `${Number(value).toLocaleString('id-ID', {maximumFractionDigits:1, minimumFractionDigits:1})}%`;
+        const labelY = Math.min(top + plotHeight - 4, Math.max(top + 10, y + 12));
+        return `<circle cx="${x}" cy="${y}" r="3.2" fill="#c62828"/><text x="${x}" y="${labelY}" text-anchor="middle" fill="#ffffff" font-size="${labels.length > 8 ? 7 : 8}" font-weight="700">${label}</text><text x="${x}" y="${height-12}" text-anchor="middle" fill="#111827" font-size="${labels.length > 8 ? 8 : 9}" font-weight="700">${escapeHtml(labels[index])}</text>`;
+      }).join('');
+      return `<div class="print-trend-card">
+        <div style="font-size:7.2pt;font-weight:800;color:#444;margin:0 0 2px 2px;">${escapeHtml(title)}</div>
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(title)} trend">
+          <rect width="${width}" height="${height}" fill="#ffffff"/>
+          ${grid.join('')}
+          <line x1="${left}" y1="${top+plotHeight}" x2="${width-right}" y2="${top+plotHeight}" stroke="#333" stroke-width="1"/>
+          ${bars}
+          <polyline points="${linePoints}" fill="none" stroke="#c62828" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+          ${points}
+        </svg>
+      </div>`;
+    }
+
+    function buildPrintWeeklyValues(jobs) {
+      const { year, month } = getFilterState();
+      const periods = getWeeklyTrendPeriods(year, month);
+      const summarize = periodJobs => ({
+        planQty: periodJobs.reduce((sum, job) => sum + (Number(job.stdQty) || 0), 0),
+        actualQty: periodJobs.reduce((sum, job) => sum + (Number(job.actQty) || 0), 0),
+        planTime: periodJobs.reduce((sum, job) => sum + (Number(job.durPlan) || 0), 0),
+        actualTime: periodJobs.reduce((sum, job) => sum + (Number(job.actTime) || 0), 0),
+        standardOp: periodJobs.reduce((sum, job) => sum + (Number(job.stdOp) || 0), 0),
+        actualOp: periodJobs.reduce((sum, job) => sum + (Number(job.actOp) || 0), 0)
+      });
+      const columns = periods.map(period => ({
+        label: period.label,
+        values: summarize(jobs.filter(job => job.date >= period.startDate && job.date <= period.endDate))
+      }));
+      columns.push({ label: 'TOTAL', values: summarize(jobs), isTotal: true });
+      return { periods, columns };
+    }
+
+    function printWeeklyMetricTable(title, columns, rows) {
+      const header = ['', ...columns.map(col => col.label)];
+      const tableRows = rows.map(row => [
+        `<strong>${row.label}</strong>`,
+        ...columns.map(col => row.value(col.values))
+      ]);
+      const table = printReportTable(header, tableRows, '#45556d');
+      return `<div class="print-keep" style="margin-top:2.5mm;">
+        <div class="print-subsection-title">${title}</div>
+        ${table}
+      </div>`;
+    }
+
+    async function createPrintGooglePieImage(title, items, colors) {
+      const validItems = items.filter(item => Number(item.value) > 0);
+      if (!validItems.length) return '';
+      try {
+        const ready = await ensureGoogleChartsReady();
+        if (!ready || !window.google || !google.visualization || !google.visualization.PieChart) return '';
+        const mount = document.createElement('div');
+        mount.style.cssText = 'position:fixed;left:-12000px;top:0;width:680px;height:330px;visibility:hidden;pointer-events:none;';
+        document.body.appendChild(mount);
+        const chart = new google.visualization.PieChart(mount);
+        const data = google.visualization.arrayToDataTable([
+          [title, 'Jumlah'],
+          ...validItems.map(item => [item.label, Number(item.value)])
+        ]);
+        const options = {
+          is3D: true,
+          width: 680,
+          height: 330,
+          backgroundColor: '#ffffff',
+          colors,
+          pieSliceText: 'percentage',
+          pieSliceTextStyle: { color: '#ffffff', fontSize: 13, bold: true },
+          chartArea: { left: 15, top: 8, width: '92%', height: '88%' },
+          legend: { position: 'right', alignment: 'center', textStyle: { color: '#263238', fontSize: 12 } },
+          sliceVisibilityThreshold: 0
+        };
+        const imageUri = await new Promise(resolve => {
+          let finished = false;
+          const done = value => {
+            if (finished) return;
+            finished = true;
+            resolve(value || '');
+          };
+          google.visualization.events.addListener(chart, 'ready', () => {
+            try { done(chart.getImageURI()); } catch (error) { done(''); }
+          });
+          try { chart.draw(data, options); } catch (error) { done(''); }
+          setTimeout(() => done(''), 6000);
+        });
+        try { chart.clearChart(); } catch (error) {}
+        mount.remove();
+        return imageUri;
+      } catch (error) {
+        console.warn('Gagal merender pie chart untuk PDF:', error);
+        return '';
+      }
+    }
+
+    async function printPerformanceReport() {
+      const { year, month, cutoff, cutoffPct, topN } = getFilterState();
+      const jobs = getFilteredJobs();
+      if (!jobs.length) {
+        showToast('Tidak ada data pada periode aktif untuk dibuat PDF.', 'warning');
+        return;
+      }
+
+      showToast('Menyiapkan laporan PDF A4...', 'info');
+      const printArea = document.getElementById('printReportArea');
+      if (!printArea) {
+        showToast('Area laporan PDF tidak ditemukan.', 'error');
+        return;
+      }
+
+      const plantHeading = document.querySelector('header h1')?.textContent || 'PERFORMANCE ASSEMBLING';
+      const plantName = plantHeading.replace(/PERFORMANCE\s+ASSEMBLING\s*[—-]*/i, '').trim() || 'PLANT';
+      const periodLabel = month === 'ALL'
+        ? `JANUARI - DESEMBER ${year}`
+        : `01 - ${new Date(year, month, 0).getDate()} ${MONTH_NAMES_ID[month].toUpperCase()} ${year}`;
+      const weeks = getWeeklyTrendPeriods(year, month);
+      const periodBadge = month === 'ALL'
+        ? `12 BULAN | ${periodLabel}`
+        : `WEEK ${weeks.length} | ${periodLabel}`;
+
+      const { columns } = buildPrintWeeklyValues(jobs);
+      const totals = columns[columns.length - 1].values;
+      const performanceRows = [
+        { label: 'Planning', value: v => `${fmtNum(v.planQty)} pcs` },
+        { label: 'Actual Production', value: v => `${fmtNum(v.actualQty)} pcs` },
+        { label: 'Achievement', value: v => `<strong style="color:${v.planQty > 0 && v.actualQty >= v.planQty ? '#2e7d32' : '#c62828'}">${fmtPct(v.planQty > 0 ? v.actualQty / v.planQty : 0)}</strong>` },
+        { label: 'Gap', value: v => `<strong style="color:${v.actualQty >= v.planQty ? '#2e7d32' : '#c62828'}">${v.actualQty >= v.planQty ? '+' : ''}${fmtNum(v.actualQty - v.planQty)} pcs</strong>` }
+      ];
+      const timeRows = [
+        { label: 'Planning Time (PPIC)', value: v => `${fmtNum(v.planTime, 2)} jam` },
+        { label: 'Actual Prod. Time', value: v => `${fmtNum(v.actualTime, 2)} jam` },
+        { label: 'Saving', value: v => `<strong style="color:#2e7d32">${fmtPct(v.planTime > 0 ? (v.planTime - v.actualTime) / v.planTime : 0)}</strong>` },
+        { label: 'Time Saving', value: v => `${fmtNum(v.planTime - v.actualTime, 2)} jam` }
+      ];
+      const operatorRows = [
+        { label: 'Standard Operator', value: v => fmtNum(v.standardOp) },
+        { label: 'Actual Operator', value: v => fmtNum(v.actualOp) },
+        { label: 'Standard vs Pemakaian', value: v => `<strong style="color:#2e7d32">${fmtPct(v.actualOp > 0 ? v.standardOp / v.actualOp : 0)}</strong>` },
+        { label: 'Gap', value: v => {
+          const gap = v.standardOp - v.actualOp;
+          return `<strong style="color:${gap >= 0 ? '#2e7d32' : '#c62828'}">${fmtNum(Math.abs(gap))} opr<br>(${gap >= 0 ? 'hemat' : 'lebih'})</strong>`;
+        }}
+      ];
+
+      const trendStats = columns.slice(0, -1).map(col => col.values);
+      const trendLabels = columns.slice(0, -1).map(col => col.label);
+      const trendPerformance = trendStats.map(v => v.planQty > 0 ? v.actualQty / v.planQty * 100 : 0);
+      const trendTime = trendStats.map(v => v.actualTime > 0 ? v.planTime / v.actualTime * 100 : 0);
+      const trendOperator = trendStats.map(v => v.actualOp > 0 ? v.standardOp / v.actualOp * 100 : 0);
+
+      const leaderRows = buildLeaderData().filter(row => row.jobCount > 0);
+      const leaderTotalPlan = jobs.reduce((sum, job) => sum + (Number(job.stdQty) || 0), 0);
+      const leaderTotalActual = jobs.reduce((sum, job) => sum + (Number(job.actQty) || 0), 0);
+      const leaderTotalAchievement = leaderTotalPlan > 0 ? leaderTotalActual / leaderTotalPlan : 0;
+      const leaderTableRows = leaderRows.map((row, index) => [
+        String(index + 1),
+        `<strong>${escapeHtml(row.name)}</strong>`,
+        fmtNum(row.plan),
+        fmtNum(row.act),
+        `<strong style="color:${row.ach >= cutoff ? '#2e7d32' : '#c62828'}">${fmtPct(row.ach)}</strong>`
+      ]);
+      leaderTableRows.push([
+        '<strong>TOTAL - ALL LINE LEADER</strong>',
+        '',
+        `<strong>${fmtNum(leaderTotalPlan)}</strong>`,
+        `<strong>${fmtNum(leaderTotalActual)}</strong>`,
+        `<strong>${fmtPct(leaderTotalAchievement)}</strong>`
+      ]);
+
+      const allTopItems = buildTopItemsData();
+      const topItems = topN ? allTopItems.slice(0, topN) : allTopItems;
+      const analysisRows = topItems.map((item, index) => [
+        String(index + 1),
+        `<strong>${escapeHtml(item.itemCode)}</strong>`,
+        escapeHtml(item.description),
+        fmtNum(item.totalOps),
+        fmtNum(item.totalFailures),
+        fmtNum(item.failurePct * 100, 1),
+        fmtNum(item.avgProdRatio * 100, 1),
+        fmtNum(item.lowestProdRatio * 100, 1),
+        escapeHtml(item.lowestAlasan)
+      ]);
+
+      const belowJobs = jobs.filter(job => job.prodRatio < cutoff);
+      const causeCounts = PRIMARY_CAUSES.map(category => ({
+        label: category,
+        value: belowJobs.filter(job => job.primaryCause === category).length
+      }));
+      const uncategorized = belowJobs.filter(job => !job.primaryCause || !PRIMARY_CAUSES.includes(job.primaryCause)).length;
+      if (uncategorized > 0) causeCounts.push({ label: 'Belum Diisi', value: uncategorized });
+      const totalCauseCases = causeCounts.reduce((sum, item) => sum + item.value, 0);
+      const causeTableRows = causeCounts.map(item => [
+        escapeHtml(item.label),
+        fmtNum(item.value),
+        `${totalCauseCases > 0 ? fmtNum(item.value / totalCauseCases * 100, 1) : '0,0'}%`
+      ]);
+
+      const machineJobs = belowJobs.filter(job => job.machineIssue && String(job.machineIssue).trim() !== '');
+      const machineMap = new Map();
+      machineJobs.forEach(job => machineMap.set(job.machineIssue, (machineMap.get(job.machineIssue) || 0) + 1));
+      const machineCounts = Array.from(machineMap.entries()).map(([label, value]) => ({ label, value })).sort((a,b) => b.value - a.value);
+      const machineRows = machineJobs.map((job, index) => [
+        String(index + 1),
+        escapeHtml(fmtDateDisplay(job.date)),
+        escapeHtml(job.kpLine || '-'),
+        escapeHtml(job.itemCode || '-'),
+        escapeHtml(job.description || '-'),
+        `<strong style="color:#c62828">${fmtPct(job.prodRatio)}</strong>`,
+        escapeHtml(job.machineIssue)
+      ]);
+
+      const qualityJobs = belowJobs.filter(job => job.primaryCause === 'Masalah Kualitas');
+      const qualityRows = qualityJobs.map((job, index) => [
+        String(index + 1),
+        escapeHtml(fmtDateDisplay(job.date)),
+        escapeHtml(job.kpLine || '-'),
+        escapeHtml(job.itemCode || '-'),
+        escapeHtml(job.description || '-'),
+        `<strong style="color:#c62828">${fmtPct(job.prodRatio)}</strong>`,
+        `<strong>${escapeHtml(job.remarks || '-')}</strong>`
+      ]);
+
+      const causePieImage = await createPrintGooglePieImage(
+        'Masalah Utama',
+        causeCounts,
+        ['#00695c', '#0277bd', '#ef6c00', '#2e7d32', '#c2185b', '#6a1b9a', '#607d8b', '#d4a017', '#5c6bc0', '#8d6e63', '#9e9e9e']
+      );
+      const machinePieImage = await createPrintGooglePieImage(
+        'Masalah Mesin',
+        machineCounts,
+        ['#c2185b', '#0277bd', '#ef6c00', '#2e7d32', '#6a1b9a', '#607d8b', '#d4a017', '#5c6bc0']
+      );
+
+      const causePieMarkup = causePieImage
+        ? `<img class="print-pie-image" src="${causePieImage}" alt="Distribusi kategori masalah utama">`
+        : '<div style="padding:25mm 5mm;text-align:center;color:#64748b;">Diagram 3D tidak tersedia.</div>';
+      const machinePieMarkup = machinePieImage
+        ? `<img class="print-pie-image" src="${machinePieImage}" alt="Distribusi masalah mesin">`
+        : '<div style="padding:15mm 5mm;text-align:center;color:#64748b;">Belum ada data masalah mesin.</div>';
+
+      const weeklyTrendMarkup = `
+        <div class="print-keep" style="border:1px solid #e2e8f0;border-radius:3mm;padding:3mm;margin-top:4mm;">
+          <div style="text-align:center;font-size:11pt;font-weight:900;color:#1f2937;">WEEKLY ACHIEVEMENT TREND</div>
+          <div style="text-align:center;font-size:7pt;color:#555;margin-bottom:3mm;">(Trend Efisiensi &amp; Pencapaian Tiap Minggu)</div>
+          <div class="print-weekly-charts">
+            ${createPrintTrendSvg('PERFORMANCE (%)', trendLabels, trendPerformance, '#087bbd')}
+            ${createPrintTrendSvg('WAKTU PRODUKSI (%)', trendLabels, trendTime, '#2e7d32')}
+            ${createPrintTrendSvg('EFISIENSI OPERATOR (%)', trendLabels, trendOperator, '#ef6c00')}
+          </div>
+        </div>`;
+
+      const printAreaHtml = `
+        <section class="print-page">
+          <header class="print-banner">
+            <div class="print-banner-label">LAPORAN PERFORMANCE ASSEMBLY</div>
+            <div class="print-banner-plant">${escapeHtml(plantName)}</div>
+            <div class="print-banner-period">${escapeHtml(periodBadge)}</div>
+          </header>
+          ${printSectionTitle('1', 'PERFORMANCE ASSEMBLY', '#1a237e')}
+          <div class="print-subsection-title">A. PERFORMANCE</div>
+          ${printWeeklyMetricTable('A. PERFORMANCE', columns, performanceRows)}
+          ${printWeeklyMetricTable('B. PRODUCTION TIME', columns, timeRows)}
+          ${printWeeklyMetricTable('C. PEMAKAIAN OPERATOR', columns, operatorRows)}
+          ${weeklyTrendMarkup}
+        </section>
+
+        <section class="print-page">
+          ${printSectionTitle('2', 'RESULT ASSEMBLY TEMPLATE - PENCAPAIAN LINE LEADER', '#6a1b9a')}
+          ${printReportTable(['Nomor', 'Line Leader', 'Planning (pcs)', 'Actual (pcs)', 'Achievement'], leaderTableRows, '#6a1b9a')}
+          <div style="height:4mm"></div>
+          ${printSectionTitle('3', 'PERFORMANCE ANALYSIS', '#ef6c00')}
+          ${printReportTable(['Nomor', 'Item Code', 'Nama Produk', 'Total Opr.', 'Failure', 'Failure %', 'Avg Prod.', 'Low Prod.', 'Fokus Masalah'], analysisRows, '#ef6c00', 'print-small')}
+        </section>
+
+        <section class="print-page">
+          ${printSectionTitle('4', 'KPI TRACKER', '#00695c')}
+          <div class="print-kpi-grid">
+            <div>${printReportTable(['Primary Cause Category', 'Performance <' + cutoffPct + '%'], causeTableRows, '#00695c')}</div>
+            <div class="print-pie-card">
+              <div style="font-size:8pt;font-weight:800;color:#00695c;margin-bottom:2mm;">Distribusi Kategori Masalah</div>
+              ${causePieMarkup}
+            </div>
+          </div>
+          <div class="print-issue-section print-keep">
+            ${printSectionTitle('5', 'LAPORAN PERGANTIAN SPA ASSEMBLING', '#374151')}
+            ${printReportTable(['WEEK', 'TANGGAL', 'KP LINE', 'SPA 1 - NAMA ITEM', 'NO JOB', 'SPA 2 - NAMA ITEM', 'NO JOB', 'KETERANGAN'], [], '#374151', 'print-small')}
+          </div>
+          <div class="print-issue-section">
+            ${printSectionTitle('6', 'MACHINE ISSUES BY PERFORMANCE <' + cutoffPct + '%', '#be185d')}
+            ${printReportTable(['Nomor', 'Tanggal', 'KP. Line', 'Item Code', 'Nama Produk', '% (Planning vs Hasil)', 'Masalah Mesin'], machineRows, '#be185d', 'print-small')}
+            <div class="print-pie-card" style="margin-top:3mm;">
+              <div style="font-size:8pt;font-weight:800;color:#be185d;margin-bottom:2mm;">Analisis Masalah Mesin (Total: ${fmtNum(machineJobs.length)} Kasus)</div>
+              ${machinePieMarkup}
+            </div>
+          </div>
+        </section>
+
+        <section class="print-page">
+          ${printSectionTitle('7', 'QUALITY ISSUES BY PERFORMANCE <' + cutoffPct + '%', '#3949ab')}
+          ${printReportTable(['Nomor', 'Tanggal', 'KP. Line', 'Item Code', 'Nama Produk', '% (Planning vs Hasil)', 'Masalah Kualitas'], qualityRows, '#3949ab', 'print-quality-table')}
+        </section>
+      `;
+
+      printArea.innerHTML = printAreaHtml;
+      printArea.setAttribute('aria-hidden', 'false');
+
+      // Pastikan gambar pie sudah tersedia sebelum membuka dialog cetak.
+      const printImages = Array.from(printArea.querySelectorAll('img'));
+      await Promise.all(printImages.map(img => {
+        if (img.complete) return Promise.resolve();
+        return new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
+      }));
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (error) {}
+      }
+
+      window.print();
+      showToast('Laporan A4 siap disimpan sebagai PDF.', 'success');
+    }
+
 
     /**
      * Export Dashboard HD PNG menggunakan html2canvas
