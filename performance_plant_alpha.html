@@ -776,6 +776,7 @@
               <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="firstDate" onchange="setTopItemColumnVisible('firstDate', this.checked)"> First Date</label>
               <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="lastDate" onchange="setTopItemColumnVisible('lastDate', this.checked)"> Last Date</label>
               <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="allCauses" onchange="setTopItemColumnVisible('allCauses', this.checked)"> Semua Masalah Tercatat</label>
+              <label class="flex items-center gap-2"><input type="checkbox" data-top-item-toggle="linesInvolved" onchange="setTopItemColumnVisible('linesInvolved', this.checked)"> Lines Involved</label>
               <button type="button" onclick="resetTopItemColumns()" class="mt-1 px-2 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Reset tampilan kolom</button>
             </div>
           </details>
@@ -1100,7 +1101,7 @@
     let chartDailyInstance = null;
 
     // Default kolom tersembunyi untuk mempersingkat lembar analisis.
-    const TOP_ITEM_DEFAULT_HIDDEN_COLUMNS = ['moderate', 'severe', 'masterScore', 'firstDate', 'lastDate', 'allCauses'];
+    const TOP_ITEM_DEFAULT_HIDDEN_COLUMNS = ['moderate', 'severe', 'masterScore', 'firstDate', 'lastDate', 'allCauses', 'linesInvolved'];
     let topItemHiddenColumns = new Set(TOP_ITEM_DEFAULT_HIDDEN_COLUMNS);
 
     const DRILLDOWN_HIDEABLE_COLUMNS = [
