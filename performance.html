@@ -652,7 +652,7 @@
                     
                     <div class="form-group" style="margin-top: 10px;">
                         <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                            <input type="checkbox" id="toggle-clone-headers" checked onchange="toggleSections()"> Tampilkan Header Berulang
+                            <input type="checkbox" id="toggle-clone-headers" onchange="toggleSections()"> Tampilkan Header Berulang
                         </label>
                         <p style="font-size: 9px; color: #666; margin-left: 20px;">Hapus centang untuk menyembunyikan header tambahan (cocok saat simpan HTML).</p>
                     </div>
@@ -1481,7 +1481,7 @@
             };
 
             const cloneCheckbox = document.getElementById('toggle-clone-headers');
-            const showClones = cloneCheckbox ? cloneCheckbox.checked : true;
+            const showClones = cloneCheckbox ? cloneCheckbox.checked : false;
 
             for(let i=1; i<=7; i++) {
                 const cb = document.getElementById(`toggle-sec-${i}`);
@@ -1979,7 +1979,7 @@
             const cloneCheckbox = document.getElementById('toggle-clone-headers');
             const logoCheckbox = document.getElementById('toggle-logo');
             kpiData.layout = { 
-                showCloneHeaders: cloneCheckbox ? cloneCheckbox.checked : true,
+                showCloneHeaders: cloneCheckbox ? cloneCheckbox.checked : false,
                 showLogo: logoCheckbox ? logoCheckbox.checked : false
             };
             
