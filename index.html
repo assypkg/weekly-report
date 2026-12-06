@@ -829,6 +829,21 @@
       document.body.classList.remove('sidebar-open');
     }
 
+    // Desktop: tutup otomatis ketika pointer keluar dari area sidebar.
+    // Perangkat sentuh tetap menggunakan backdrop dan tombol navigasi.
+    (function bindSidebarAutoClose() {
+      const sidebar = document.getElementById('sidebar');
+      const desktopPointer = window.matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine)');
+      if (!sidebar) return;
+
+      sidebar.addEventListener('pointerleave', function (event) {
+        if (!desktopPointer.matches || event.pointerType === 'touch') return;
+        if (!document.body.classList.contains('app-active')) return;
+        if (!document.body.classList.contains('sidebar-open')) return;
+        closeSidebar();
+      });
+    })();
+
     function setActiveNavigation(url) {
       document.querySelectorAll('[data-app-link]').forEach(function (link) {
         link.classList.toggle('active', link.dataset.url === url);
