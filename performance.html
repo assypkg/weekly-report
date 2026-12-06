@@ -697,6 +697,11 @@
                         <button type="button" onclick="backupData()" style="width: 100%; padding: 10px; background: var(--navy-blue); color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: 700; margin-bottom: 10px; font-size: 11px;">Download Backup (.JSON)</button>
                         <label style="margin-bottom: 4px; color: #333;">Restore Data (.JSON)</label>
                         <input type="file" id="in-restore" accept=".json" onchange="restoreData(event)" style="padding: 4px; font-size: 11px;">
+                        <div style="margin-top:14px; padding:10px; border:1px solid #bfdbfe; border-radius:6px; background:#eff6ff;">
+                            <label style="display:block; color:#1e40af; font-weight:800; margin-bottom:5px;">Import Data dari Performance Assembly (Plant Alpha / Beta)</label>
+                            <input type="file" id="in-assembly-transfer" accept=".json,application/json" onchange="restoreData(event)" style="padding:4px; font-size:11px; width:100%;">
+                            <p style="font-size:9px; line-height:1.4; color:#475569; margin-top:5px;">Pilih file hasil tombol “Transfer ke Modul Performance” dari Plant Alpha atau Plant Beta. Data laporan terisi otomatis; Point 5 Pergantian SPA tetap kosong untuk dilengkapi admin.</p>
+                        </div>
                     </div>
                 </div>
             </fieldset>
@@ -753,6 +758,7 @@
                         <label style="cursor: pointer;"><input type="checkbox" id="toggle-w3" checked onchange="calcMatrixPerformance()"> W3</label>
                         <label style="cursor: pointer;"><input type="checkbox" id="toggle-w4" checked onchange="calcMatrixPerformance()"> W4</label>
                         <label style="cursor: pointer; color: #1976d2;"><input type="checkbox" id="toggle-w5" onchange="calcMatrixPerformance()"> W5 (Opsional)</label>
+                        <label style="cursor: pointer; color: #6a1b9a;"><input type="checkbox" id="toggle-w6" onchange="calcMatrixPerformance()"> W6 (Opsional)</label>
                     </div>
 
                     <div id="performance-paste-hint" style="font-size: 10px; line-height: 1.45; color: #334155; background: #f1f5f9; border-left: 3px solid #2563eb; padding: 9px; margin: 0 0 10px 0; border-radius: 4px;">
@@ -772,6 +778,7 @@
                     <div class="form-row"><div class="form-group"><label>W3 Plan</label><input type="number" id="in-a-w3-plan" value="0"></div><div class="form-group"><label>W3 Act</label><input type="number" id="in-a-w3-act" value="0"></div></div>
                     <div class="form-row"><div class="form-group"><label>W4 Plan</label><input type="number" id="in-a-w4-plan" value="0"></div><div class="form-group"><label>W4 Act</label><input type="number" id="in-a-w4-act" value="0"></div></div>
                     <div class="form-row" id="row-in-a-w5"><div class="form-group"><label>W5 Plan</label><input type="number" id="in-a-w5-plan" value="0"></div><div class="form-group"><label>W5 Act</label><input type="number" id="in-a-w5-act" value="0"></div></div>
+                    <div class="form-row" id="row-in-a-w6"><div class="form-group"><label>W6 Plan</label><input type="number" id="in-a-w6-plan" value="0"></div><div class="form-group"><label>W6 Act</label><input type="number" id="in-a-w6-act" value="0"></div></div>
 
                     <div style="font-size: 11px; font-weight: 800; margin: 15px 0 8px 0; color: var(--navy-blue); background: #eee; padding: 4px; text-align: center;">B. PRODUCTION TIME (jam)</div>
                     <div class="form-row"><div class="form-group"><label>W1 Plan Time</label><input type="number" id="in-b-w1-plan" value="0"></div><div class="form-group"><label>W1 Act Time</label><input type="number" id="in-b-w1-act" value="0"></div></div>
@@ -779,6 +786,7 @@
                     <div class="form-row"><div class="form-group"><label>W3 Plan Time</label><input type="number" id="in-b-w3-plan" value="0"></div><div class="form-group"><label>W3 Act Time</label><input type="number" id="in-b-w3-act" value="0"></div></div>
                     <div class="form-row"><div class="form-group"><label>W4 Plan Time</label><input type="number" id="in-b-w4-plan" value="0"></div><div class="form-group"><label>W4 Act Time</label><input type="number" id="in-b-w4-act" value="0"></div></div>
                     <div class="form-row" id="row-in-b-w5"><div class="form-group"><label>W5 Plan Time</label><input type="number" id="in-b-w5-plan" value="0"></div><div class="form-group"><label>W5 Act Time</label><input type="number" id="in-b-w5-act" value="0"></div></div>
+                    <div class="form-row" id="row-in-b-w6"><div class="form-group"><label>W6 Plan Time</label><input type="number" id="in-b-w6-plan" value="0"></div><div class="form-group"><label>W6 Act Time</label><input type="number" id="in-b-w6-act" value="0"></div></div>
 
                     <div style="font-size: 11px; font-weight: 800; margin: 15px 0 8px 0; color: var(--navy-blue); background: #eee; padding: 4px; text-align: center;">C. PEMAKAIAN OPERATOR</div>
                     <div class="form-row"><div class="form-group"><label>W1 Std Opr</label><input type="number" id="in-c-w1-std" value="0"></div><div class="form-group"><label>W1 Act Opr</label><input type="number" id="in-c-w1-act" value="0"></div></div>
@@ -786,6 +794,7 @@
                     <div class="form-row"><div class="form-group"><label>W3 Std Opr</label><input type="number" id="in-c-w3-std" value="0"></div><div class="form-group"><label>W3 Act Opr</label><input type="number" id="in-c-w3-act" value="0"></div></div>
                     <div class="form-row"><div class="form-group"><label>W4 Std Opr</label><input type="number" id="in-c-w4-std" value="0"></div><div class="form-group"><label>W4 Act Opr</label><input type="number" id="in-c-w4-act" value="0"></div></div>
                     <div class="form-row" id="row-in-c-w5"><div class="form-group"><label>W5 Std Opr</label><input type="number" id="in-c-w5-std" value="0"></div><div class="form-group"><label>W5 Act Opr</label><input type="number" id="in-c-w5-act" value="0"></div></div>
+                    <div class="form-row" id="row-in-c-w6"><div class="form-group"><label>W6 Std Opr</label><input type="number" id="in-c-w6-std" value="0"></div><div class="form-group"><label>W6 Act Opr</label><input type="number" id="in-c-w6-act" value="0"></div></div>
                 </div>
             </fieldset>
 
@@ -949,11 +958,11 @@
                                     </th>
                                 </tr>
                                 <tr>
-                                    <th style="width: 20%; background: rgba(255,255,255,0.7);"></th>
-                                    <th style="width: 13%;" class="col-w1">WEEK 1</th>
-                                    <th style="width: 13%;" class="col-w2">WEEK 2</th>
-                                    <th style="width: 13%;" class="col-w3">WEEK 3</th>
-                                    <th style="width: 13%;" class="col-w4">WEEK 4</th>
+                                    <th style="width: 18%; background: rgba(255,255,255,0.7);"></th>
+                                    <th style="width: 11%;" class="col-w1">WEEK 1</th>
+                                    <th style="width: 11%;" class="col-w2">WEEK 2</th>
+                                    <th style="width: 11%;" class="col-w3">WEEK 3</th>
+                                    <th style="width: 11%;" class="col-w4">WEEK 4</th>
                                     <th style="width: 13%; background: #0f172a;" class="col-w5">WEEK 5</th>
                                     <th style="width: 15%; background: var(--navy-blue);">TOTAL</th>
                                 </tr>
@@ -966,6 +975,7 @@
                                     <td id="out-a-w3-plan" class="col-w3">0 pcs</td>
                                     <td id="out-a-w4-plan" class="col-w4">0 pcs</td>
                                     <td id="out-a-w5-plan" class="col-w5">0 pcs</td>
+                                    <td id="out-a-w6-plan" class="col-w6">0 pcs</td>
                                     <td id="out-a-tot-plan" class="col-total">0 pcs</td>
                                 </tr>
                                 <tr>
@@ -975,6 +985,7 @@
                                     <td id="out-a-w3-act" class="col-w3">0 pcs</td>
                                     <td id="out-a-w4-act" class="col-w4">0 pcs</td>
                                     <td id="out-a-w5-act" class="col-w5">0 pcs</td>
+                                    <td id="out-a-w6-act" class="col-w6">0 pcs</td>
                                     <td id="out-a-tot-act" class="col-total">0 pcs</td>
                                 </tr>
                                 <tr>
@@ -984,6 +995,7 @@
                                     <td id="out-a-w3-ach" class="col-w3">0%</td>
                                     <td id="out-a-w4-ach" class="col-w4">0%</td>
                                     <td id="out-a-w5-ach" class="col-w5">0%</td>
+                                    <td id="out-a-w6-ach" class="col-w6">0%</td>
                                     <td id="out-a-tot-ach" class="col-total">0%</td>
                                 </tr>
                                 <tr>
@@ -993,6 +1005,7 @@
                                     <td id="out-a-w3-gap" class="col-w3">0 pcs</td>
                                     <td id="out-a-w4-gap" class="col-w4">0 pcs</td>
                                     <td id="out-a-w5-gap" class="col-w5">0 pcs</td>
+                                    <td id="out-a-w6-gap" class="col-w6">0 pcs</td>
                                     <td id="out-a-tot-gap" class="col-total">0 pcs</td>
                                 </tr>
                             </tbody>
@@ -1010,11 +1023,11 @@
                                     </th>
                                 </tr>
                                 <tr>
-                                    <th style="width: 20%; background: rgba(255,255,255,0.7);"></th>
-                                    <th style="width: 13%;" class="col-w1">WEEK 1</th>
-                                    <th style="width: 13%;" class="col-w2">WEEK 2</th>
-                                    <th style="width: 13%;" class="col-w3">WEEK 3</th>
-                                    <th style="width: 13%;" class="col-w4">WEEK 4</th>
+                                    <th style="width: 18%; background: rgba(255,255,255,0.7);"></th>
+                                    <th style="width: 11%;" class="col-w1">WEEK 1</th>
+                                    <th style="width: 11%;" class="col-w2">WEEK 2</th>
+                                    <th style="width: 11%;" class="col-w3">WEEK 3</th>
+                                    <th style="width: 11%;" class="col-w4">WEEK 4</th>
                                     <th style="width: 13%; background: #0f172a;" class="col-w5">WEEK 5</th>
                                     <th style="width: 15%; background: var(--navy-blue);">TOTAL</th>
                                 </tr>
@@ -1027,6 +1040,7 @@
                                     <td id="out-b-w3-plan" class="col-w3">0 jam</td>
                                     <td id="out-b-w4-plan" class="col-w4">0 jam</td>
                                     <td id="out-b-w5-plan" class="col-w5">0 jam</td>
+                                    <td id="out-b-w6-plan" class="col-w6">0 jam</td>
                                     <td id="out-b-tot-plan" class="col-total">0 jam</td>
                                 </tr>
                                 <tr>
@@ -1036,6 +1050,7 @@
                                     <td id="out-b-w3-act" class="col-w3">0 jam</td>
                                     <td id="out-b-w4-act" class="col-w4">0 jam</td>
                                     <td id="out-b-w5-act" class="col-w5">0 jam</td>
+                                    <td id="out-b-w6-act" class="col-w6">0 jam</td>
                                     <td id="out-b-tot-act" class="col-total">0 jam</td>
                                 </tr>
                                 <tr>
@@ -1045,6 +1060,7 @@
                                     <td id="out-b-w3-ach" class="col-w3">0%</td>
                                     <td id="out-b-w4-ach" class="col-w4">0%</td>
                                     <td id="out-b-w5-ach" class="col-w5">0%</td>
+                                    <td id="out-b-w6-ach" class="col-w6">0%</td>
                                     <td id="out-b-tot-ach" class="col-total">0%</td>
                                 </tr>
                                 <tr>
@@ -1054,6 +1070,7 @@
                                     <td id="out-b-w3-save" class="col-w3">0 jam</td>
                                     <td id="out-b-w4-save" class="col-w4">0 jam</td>
                                     <td id="out-b-w5-save" class="col-w5">0 jam</td>
+                                    <td id="out-b-w6-save" class="col-w6">0 jam</td>
                                     <td id="out-b-tot-save" class="col-total">0 jam</td>
                                 </tr>
                             </tbody>
@@ -1071,11 +1088,11 @@
                                     </th>
                                 </tr>
                                 <tr>
-                                    <th style="width: 20%; background: rgba(255,255,255,0.7);"></th>
-                                    <th style="width: 13%;" class="col-w1">WEEK 1</th>
-                                    <th style="width: 13%;" class="col-w2">WEEK 2</th>
-                                    <th style="width: 13%;" class="col-w3">WEEK 3</th>
-                                    <th style="width: 13%;" class="col-w4">WEEK 4</th>
+                                    <th style="width: 18%; background: rgba(255,255,255,0.7);"></th>
+                                    <th style="width: 11%;" class="col-w1">WEEK 1</th>
+                                    <th style="width: 11%;" class="col-w2">WEEK 2</th>
+                                    <th style="width: 11%;" class="col-w3">WEEK 3</th>
+                                    <th style="width: 11%;" class="col-w4">WEEK 4</th>
                                     <th style="width: 13%; background: #0f172a;" class="col-w5">WEEK 5</th>
                                     <th style="width: 15%; background: var(--navy-blue);">TOTAL</th>
                                 </tr>
@@ -1088,6 +1105,7 @@
                                     <td id="out-c-w3-std" class="col-w3">0</td>
                                     <td id="out-c-w4-std" class="col-w4">0</td>
                                     <td id="out-c-w5-std" class="col-w5">0</td>
+                                    <td id="out-c-w6-std" class="col-w6">0</td>
                                     <td id="out-c-tot-std" class="col-total">0</td>
                                 </tr>
                                 <tr>
@@ -1097,6 +1115,7 @@
                                     <td id="out-c-w3-act" class="col-w3">0</td>
                                     <td id="out-c-w4-act" class="col-w4">0</td>
                                     <td id="out-c-w5-act" class="col-w5">0</td>
+                                    <td id="out-c-w6-act" class="col-w6">0</td>
                                     <td id="out-c-tot-act" class="col-total">0</td>
                                 </tr>
                                 <tr>
@@ -1106,6 +1125,7 @@
                                     <td id="out-c-w3-ach" class="col-w3">0%</td>
                                     <td id="out-c-w4-ach" class="col-w4">0%</td>
                                     <td id="out-c-w5-ach" class="col-w5">0%</td>
+                                    <td id="out-c-w6-ach" class="col-w6">0%</td>
                                     <td id="out-c-tot-ach" class="col-total">0%</td>
                                 </tr>
                                 <tr>
@@ -1115,6 +1135,7 @@
                                     <td id="out-c-w3-gap" class="col-w3">0</td>
                                     <td id="out-c-w4-gap" class="col-w4">0</td>
                                     <td id="out-c-w5-gap" class="col-w5">0</td>
+                                    <td id="out-c-w6-gap" class="col-w6">0</td>
                                     <td id="out-c-tot-gap" class="col-total">0</td>
                                 </tr>
                             </tbody>
@@ -1135,6 +1156,14 @@
                                     <div id="chart_time_3d" style="width: 100%; height: 240px;"></div>
                                 </div>
                                 <div class="hist-column-box">
+                                    <div id="chart_opr_3d" style="width: 100%; height: 240px;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                                    <div class="hist-column-box">
                                     <div id="chart_opr_3d" style="width: 100%; height: 240px;"></div>
                                 </div>
                             </div>
@@ -1971,7 +2000,7 @@
 
         function backupData() {
             let kpiData = { a: {}, b: {}, c: {}, leaderOverride: {}, layout: {} };
-            for(let i=1; i<=5; i++) {
+            for(let i=1; i<=6; i++) {
                 const planElA = document.getElementById(`in-a-w${i}-plan`);
                 if(planElA) {
                     kpiData.a[`w${i}Plan`] = planElA.value; 
@@ -1982,7 +2011,12 @@
                     kpiData.c[`w${i}Act`] = document.getElementById(`in-c-w${i}-act`).value;
                 }
             }
-            
+            kpiData.activeWeeks = Array.from({ length: 6 }, (_, index) => index + 1)
+                .filter(week => {
+                    const toggle = document.getElementById(`toggle-w${week}`);
+                    return toggle ? toggle.checked : week <= 4;
+                });
+
             const overPlanEl = document.getElementById('override-plan');
             const overActEl = document.getElementById('override-act');
             kpiData.leaderOverride = { plan: overPlanEl ? overPlanEl.value : '', act: overActEl ? overActEl.value : '' };
@@ -2055,7 +2089,7 @@
                     }
                     if (parsed.kpi) {
                         if(parsed.kpi.a) {
-                            for(let i=1; i<=5; i++) {
+                            for(let i=1; i<=6; i++) {
                                 const planElA = document.getElementById(`in-a-w${i}-plan`);
                                 if(planElA) {
                                     planElA.value = parsed.kpi.a[`w${i}Plan`] || 0; 
@@ -2072,6 +2106,12 @@
                             const overActEl = document.getElementById('override-act');
                             if(overPlanEl) overPlanEl.value = parsed.kpi.leaderOverride.plan || '';
                             if(overActEl) overActEl.value = parsed.kpi.leaderOverride.act || '';
+                        }
+                        if(Array.isArray(parsed.kpi.activeWeeks)) {
+                            for(let i=1; i<=6; i++) {
+                                const toggle = document.getElementById(`toggle-w${i}`);
+                                if(toggle) toggle.checked = parsed.kpi.activeWeeks.includes(i);
+                            }
                         }
                         if(parsed.kpi.layout) {
                             const cloneCheckbox = document.getElementById('toggle-clone-headers');
@@ -2093,7 +2133,9 @@
                     renderLeaderEditor(); renderAnalysisEditor(); renderProdLogEditor(); renderSpaChangeEditor(); renderMachineIssueEditor(); renderQualityIssueEditor();
                     toggleSections();
                     toggleLogoVisibility();
-                    alert("Data berhasil dipulihkan.");
+                    alert(parsed.transferFormat === 'ASSEMBLY_PERFORMANCE_TRANSFER_V1'
+                        ? `Data ${parsed.sourceMeta?.sourcePlant || parsed.header?.plant || 'Performance Assembly'} berhasil diimpor. Silakan lengkapi Point 5 — Pergantian SPA Assembling secara manual.`
+                        : "Data berhasil dipulihkan.");
                 } catch (err) { alert("Gagal membaca file JSON."); }
             }; reader.readAsText(file);
         }
@@ -2128,7 +2170,7 @@
                     toggleLogoVisibility();
                 }
                 else if (sectionId === 1) {
-                    for(let i=1; i<=5; i++) {
+                    for(let i=1; i<=6; i++) {
                         const planEl = document.getElementById(`in-a-w${i}-plan`);
                         if(planEl) {
                             planEl.value = 0; document.getElementById(`in-a-w${i}-act`).value = 0;
@@ -2164,7 +2206,7 @@
         }
 
         const calcMatrixPerformance = () => {
-            const weeks = [1, 2, 3, 4, 5];
+            const weeks = [1, 2, 3, 4, 5, 6];
             
             let totAPlan = 0, totAAct = 0;
             let totBPlan = 0, totBAct = 0;
@@ -2174,7 +2216,7 @@
             let timeDataArray = [['Week', 'Waktu Produksi (%)', {role: 'annotation'}, 'Trend']];
             let oprDataArray  = [['Week', 'Efisiensi Operator (%)', {role: 'annotation'}, 'Trend']];
 
-            for(let w=1; w<=5; w++) {
+            for(let w=1; w<=6; w++) {
                 const toggle = document.getElementById(`toggle-w${w}`);
                 const isVis = toggle ? toggle.checked : false;
                 
@@ -2182,10 +2224,10 @@
                     el.style.display = isVis ? '' : 'none';
                 });
 
-                if(w === 5) {
-                    const rowA = document.getElementById('row-in-a-w5');
-                    const rowB = document.getElementById('row-in-b-w5');
-                    const rowC = document.getElementById('row-in-c-w5');
+                if(w >= 5) {
+                    const rowA = document.getElementById(`row-in-a-w${w}`);
+                    const rowB = document.getElementById(`row-in-b-w${w}`);
+                    const rowC = document.getElementById(`row-in-c-w${w}`);
                     if(rowA) rowA.style.display = isVis ? 'flex' : 'none';
                     if(rowB) rowB.style.display = isVis ? 'flex' : 'none';
                     if(rowC) rowC.style.display = isVis ? 'flex' : 'none';
@@ -2553,7 +2595,7 @@
         ).forEach(input => input.addEventListener('paste', handlePerformanceMatrixPaste));
 
         const inputsToBind = [];
-        for(let i=1; i<=5; i++) { 
+        for(let i=1; i<=6; i++) { 
             inputsToBind.push(`in-a-w${i}-plan`, `in-a-w${i}-act`, `in-b-w${i}-plan`, `in-b-w${i}-act`, `in-c-w${i}-std`, `in-c-w${i}-act`); 
         }
         inputsToBind.forEach(id => {
@@ -2877,6 +2919,8 @@
             // Jika file ini adalah template baru (belum disave), uncheck Week 5
             const w5Toggle = document.getElementById('toggle-w5');
             if (w5Toggle) w5Toggle.checked = false;
+            const w6Toggle = document.getElementById('toggle-w6');
+            if (w6Toggle) w6Toggle.checked = false;
         }
 
         toggleSections();
