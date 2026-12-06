@@ -3393,6 +3393,159 @@
         }));
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s4), 'Pencapaian Leader');
 
+
+        // Sheet tambahan: Report Assembly Per Week (Performance, Production Time, Pemakaian OP)
+        const reportPeriods = month === 'ALL'
+          ? Array.from({ length: 12 }, (_, index) => {
+              const m = index + 1;
+              const mm = String(m).padStart(2, '0');
+              const lastDay = new Date(year, m, 0).getDate();
+              return {
+                label: MONTH_NAMES_ID[m].toUpperCase(),
+                startDate: `${year}-${mm}-01`,
+                endDate: `${year}-${mm}-${String(lastDay).padStart(2, '0')}`
+              };
+            })
+          : getThursdayWednesdayWeeks(year, month).map(week => ({
+              label: week.weekLabel.toUpperCase(),
+              startDate: week.startDate,
+              endDate: week.endDate
+            }));
+
+        const sumResourceMetrics = periodJobs => ({
+          planQty: periodJobs.reduce((sum, j) => sum + (Number(j.stdQty) || 0), 0),
+          actualQty: periodJobs.reduce((sum, j) => sum + (Number(j.actQty) || 0), 0),
+          planTime: periodJobs.reduce((sum, j) => sum + (Number(j.durPlan) || 0), 0),
+          actualTime: periodJobs.reduce((sum, j) => sum + (Number(j.actTime) || 0), 0),
+          standardOp: periodJobs.reduce((sum, j) => sum + (Number(j.stdOp) || 0), 0),
+          actualOp: periodJobs.reduce((sum, j) => sum + (Number(j.actOp) || 0), 0)
+        });
+
+        const reportColumns = [
+          { label: 'TOTAL', values: sumResourceMetrics(jobs) },
+          ...reportPeriods.map(period => ({
+            label: period.label,
+            values: sumResourceMetrics(jobs.filter(j =>
+              j.date >= period.startDate && j.date <= period.endDate
+            ))
+          }))
+        ];
+
+        const reportRows = [
+          [`REPORT ASSEMBLY PER WEEK — ${month === 'ALL' ? 'SEMUA BULAN' : MONTH_NAMES_ID[month].toUpperCase()} ${year}`],
+          [month === 'ALL'
+            ? 'Rekap bulanan untuk seluruh tahun aktif'
+            : 'Periode mingguan mengikuti siklus Kamis–Rabu'],
+          []
+        ];
+        const reportFormatRows = [];
+
+        const appendReportSection = (sectionTitle, metrics) => {
+          reportRows.push([sectionTitle, ...reportColumns.map(column => column.label)]);
+          metrics.forEach(metric => {
+            const rowIndex = reportRows.length;
+            reportRows.push([
+              metric.label,
+              ...reportColumns.map(column => metric.value(column.values))
+            ]);
+            reportFormatRows.push({ rowIndex, format: metric.format });
+          });
+          reportRows.push([]);
+        };
+
+        appendReportSection('PERFORMANCE', [
+          {
+            label: 'Planning (Pcs)',
+            value: v => v.planQty,
+            format: '#,##0'
+          },
+          {
+            label: 'Actual Planning (Pcs)',
+            value: v => v.actualQty,
+            format: '#,##0'
+          },
+          {
+            label: '%',
+            value: v => v.planQty > 0 ? v.actualQty / v.planQty : null,
+            format: '0.00%'
+          },
+          {
+            label: 'GAP (Pcs)',
+            value: v => v.actualQty - v.planQty,
+            format: '#,##0;[Red]-#,##0'
+          }
+        ]);
+
+        appendReportSection('PRODUCTION TIME', [
+          {
+            label: 'Planning (Jam)',
+            value: v => v.planTime,
+            format: '#,##0.00'
+          },
+          {
+            label: 'Actual Planning (Jam)',
+            value: v => v.actualTime,
+            format: '#,##0.00'
+          },
+          {
+            label: 'TIME SAVING',
+            value: v => v.actualTime > 0 ? v.planTime / v.actualTime : null,
+            format: '0.00%'
+          },
+          {
+            label: 'SAVING (Jam)',
+            value: v => v.planTime - v.actualTime,
+            format: '#,##0.00;[Red]-#,##0.00'
+          }
+        ]);
+
+        appendReportSection('PEMAKAIAN OP', [
+          {
+            label: 'Planning (OP)',
+            value: v => v.standardOp,
+            format: '#,##0.0'
+          },
+          {
+            label: 'Actual Planning (OP)',
+            value: v => v.actualOp,
+            format: '#,##0.0'
+          },
+          {
+            label: '%',
+            value: v => v.standardOp > 0 ? v.actualOp / v.standardOp : null,
+            format: '0.00%'
+          },
+          {
+            label: 'GAP (OP)',
+            value: v => v.standardOp - v.actualOp,
+            format: '#,##0.0;[Red]-#,##0.0'
+          }
+        ]);
+
+        const reportSheet = XLSX.utils.aoa_to_sheet(reportRows);
+        const lastReportColumn = reportColumns.length;
+        reportSheet['!cols'] = [
+          { wch: 27 },
+          ...reportColumns.map(() => ({ wch: 16 }))
+        ];
+        reportSheet['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: lastReportColumn } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: lastReportColumn } }
+        ];
+        reportSheet['!rows'] = [
+          { hpt: 25 },
+          { hpt: 20 }
+        ];
+        reportFormatRows.forEach(item => {
+          for (let col = 1; col <= lastReportColumn; col++) {
+            const cellAddress = XLSX.utils.encode_cell({ r: item.rowIndex, c: col });
+            if (reportSheet[cellAddress] && item.format) reportSheet[cellAddress].z = item.format;
+          }
+        });
+        XLSX.utils.book_append_sheet(wb, reportSheet, 'Report Assembly Per Week');
+
+
+
         // Sheet 5: Pencapaian Harian
         const daily = buildDailyData();
         const s5 = daily.map(r => ({
@@ -3429,7 +3582,7 @@
 
         const periodTag = month === 'ALL' ? `Tahun_${year}` : `${MONTH_NAMES_ID[month]}_${year}`;
         XLSX.writeFile(wb, `Laporan_Performance_Assembling_Plant_Beta_${periodTag}.xlsx`);
-        showToast('Laporan Excel (.xlsx) 6 sheet berhasil diunduh!', 'success');
+        showToast('Laporan Excel (.xlsx) 7 sheet berhasil diunduh!', 'success');
       } catch (err) {
         console.error(err);
         showToast('Gagal mengekspor Excel: ' + err.message, 'error');
