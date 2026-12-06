@@ -306,65 +306,7 @@
     <section class="no-print space-y-2.5">
 
       <!-- ACCORDION 1: PANEL KONTROL PERIODE & FILTER -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <button type="button" onclick="toggleAccordion('accFilter')" class="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition cursor-pointer">
-          <div class="flex items-center gap-2.5">
-            <span class="w-8 h-8 rounded-lg bg-indigo-50 text-[#1a237e] flex items-center justify-center font-bold text-sm">1</span>
-            <div>
-              <h3 class="font-display font-bold text-sm sm:text-base text-[#1a237e]">Panel Kontrol Periode &amp; Filter</h3>
-              <p class="text-xs text-slate-500">Atur Tahun, Bulan, Cutoff Rate (85%), Mode Breakdown, dan jumlah Top Items</p>
-            </div>
-          </div>
-          <svg id="chevron-accFilter" class="w-5 h-5 text-slate-400 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
-        <div id="accFilter" class="px-4 sm:px-5 pb-4 pt-1 border-t border-slate-100">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-2">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun Laporan</label>
-              <select id="filterYear" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-[#1a237e] focus:ring-2 focus:ring-indigo-200 outline-none"></select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Bulan Laporan</label>
-              <select id="filterMonth" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-[#1a237e] focus:ring-2 focus:ring-indigo-200 outline-none">
-                <option value="ALL">Semua Bulan (1 Tahun)</option>
-                <option value="1">1 - Januari</option>
-                <option value="2">2 - Februari</option>
-                <option value="3">3 - Maret</option>
-                <option value="4">4 - April</option>
-                <option value="5">5 - Mei</option>
-                <option value="6">6 - Juni</option>
-                <option value="7">7 - Juli</option>
-                <option value="8">8 - Agustus</option>
-                <option value="9">9 - September</option>
-                <option value="10">10 - Oktober</option>
-                <option value="11" selected>11 - November</option>
-                <option value="12">12 - Desember</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Cutoff Rate (%)</label>
-              <div class="relative">
-                <input id="filterCutoff" type="number" min="1" max="200" step="1" value="85" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 pr-8 text-sm font-bold text-[#1a237e] focus:border-[#1a237e] focus:ring-2 focus:ring-indigo-200 outline-none" />
-                <span class="absolute right-3 top-2 text-sm font-bold text-slate-400">%</span>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Mode Breakdown Drill-Down</label>
-              <select id="filterBreakdownMode" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-[#1a237e] focus:ring-2 focus:ring-indigo-200 outline-none">
-                <option value="BELOW_CUTOFF" selected>Hanya &lt; Cutoff (Fokus Masalah)</option>
-                <option value="ALL">Semua Kasus (Termasuk &ge; Cutoff)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Top Items Analisa (Kosong = Semua)</label>
-              <input id="filterTopN" type="number" min="1" max="500" value="10" placeholder="Semua item" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-[#1a237e] focus:ring-2 focus:ring-indigo-200 outline-none" />
-            </div>
-          </div>
-        </div>
-      </div>
-
+      <!-- PANEL KONTROL PERIODE & FILTER DIPINDAHKAN KE SIDE DRAWER -->
       <!-- ACCORDION 2: IMPORT EXCEL / ODS TIM & SMART PASTE -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <button type="button" onclick="toggleAccordion('accImport')" class="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition cursor-pointer">
@@ -1149,7 +1091,111 @@
   <div id="printReportArea" class="print-report-area" aria-hidden="true"></div>
 
   <!-- ==================== MODAL DRILL-DOWN DETAIL ==================== -->
-  <div id="drilldownModal" onclick="if (event.target === this) closeModal('drilldownModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5">
+  
+    <!-- ==================== SIDE PANEL FILTER ==================== -->
+    <div id="filterDrawerBackdrop"
+         class="fixed inset-0 z-[80] hidden bg-slate-900/40 backdrop-blur-[1px] no-print"
+         aria-hidden="true"
+         onclick="closeFilterDrawer()"></div>
+
+    <aside id="filterDrawer"
+           class="fixed inset-y-0 left-0 z-[90] flex max-w-full flex-col border-r border-slate-200 bg-white shadow-2xl no-print"
+           style="width:min(92vw, 410px); transform:translateX(-102%); transition:transform 240ms ease;"
+           aria-hidden="true"
+           aria-label="Panel Kontrol Periode dan Filter"
+           tabindex="-1">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
+        <div class="flex items-start gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#1a237e]">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10m-7 6h4M6 4v4m12-4v4M9 10v4m6 2v4"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="font-display text-base font-extrabold text-[#1a237e]">Panel Kontrol Periode &amp; Filter</h2>
+            <p class="mt-1 text-xs leading-relaxed text-slate-500">Atur tahun, bulan, cutoff, mode breakdown, dan jumlah Top Items</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeFilterDrawer()"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                aria-label="Tutup panel filter" title="Tutup (Esc)">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        <div class="mb-4 rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2.5 text-xs text-indigo-900">
+          <div class="font-bold">Pintasan keyboard</div>
+          <div class="mt-1 flex items-center justify-between gap-2">
+            <span>Buka panel</span><kbd class="rounded border border-indigo-200 bg-white px-2 py-0.5 font-bold">Space</kbd>
+          </div>
+          <div class="mt-1 flex items-center justify-between gap-2">
+            <span>Tutup panel</span><kbd class="rounded border border-indigo-200 bg-white px-2 py-0.5 font-bold">Esc</kbd>
+          </div>
+        </div>
+        <div id="accFilter" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun Laporan</label>
+              <select id="filterYear" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-[#1a237e] focus:ring-2 focus:ring-indigo-200 outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Bulan Laporan</label>
+              <select id="filterMonth" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-[#1a237e] focus:ring-2 focus:ring-indigo-200 outline-none">
+                <option value="ALL">Semua Bulan (1 Tahun)</option>
+                <option value="1">1 - Januari</option>
+                <option value="2">2 - Februari</option>
+                <option value="3">3 - Maret</option>
+                <option value="4">4 - April</option>
+                <option value="5">5 - Mei</option>
+                <option value="6">6 - Juni</option>
+                <option value="7">7 - Juli</option>
+                <option value="8">8 - Agustus</option>
+                <option value="9">9 - September</option>
+                <option value="10">10 - Oktober</option>
+                <option value="11" selected>11 - November</option>
+                <option value="12">12 - Desember</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Cutoff Rate (%)</label>
+              <div class="relative">
+                <input id="filterCutoff" type="number" min="1" max="200" step="1" value="85" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 pr-8 text-sm font-bold text-[#1a237e] focus:border-[#1a237e] focus:ring-2 focus:ring-indigo-200 outline-none" />
+                <span class="absolute right-3 top-2 text-sm font-bold text-slate-400">%</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Mode Breakdown Drill-Down</label>
+              <select id="filterBreakdownMode" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-[#1a237e] focus:ring-2 focus:ring-indigo-200 outline-none">
+                <option value="BELOW_CUTOFF" selected>Hanya &lt; Cutoff (Fokus Masalah)</option>
+                <option value="ALL">Semua Kasus (Termasuk &ge; Cutoff)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Top Items Analisa (Kosong = Semua)</label>
+              <input id="filterTopN" type="number" min="1" max="500" value="10" placeholder="Semua item" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-[#1a237e] focus:ring-2 focus:ring-indigo-200 outline-none" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="border-t border-slate-200 bg-slate-50 px-5 py-3 text-[11px] text-slate-500">
+        Perubahan filter langsung memperbarui tabel dan grafik laporan.
+      </div>
+    </aside>
+
+    <button type="button" id="filterDrawerOpenButton" onclick="openFilterDrawer()"
+            class="fixed left-0 top-1/2 z-[70] flex -translate-y-1/2 flex-col items-center gap-1 rounded-r-xl border border-l-0 border-slate-200 bg-white px-2.5 py-3 text-[#1a237e] shadow-lg transition hover:bg-indigo-50 no-print"
+            title="Buka Panel Filter (Space)" aria-controls="filterDrawer" aria-expanded="false">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10m-7 6h4M6 4v4m12-4v4M9 10v4m6 2v4"/>
+      </svg>
+      <span class="text-[10px] font-extrabold">FILTER</span>
+      <kbd class="rounded bg-indigo-50 px-1 text-[9px] font-bold">SPACE</kbd>
+    </button>
+
+<div id="drilldownModal" onclick="if (event.target === this) closeModal('drilldownModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-5">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col overflow-visible border border-slate-200">
       <div class="bg-[#1a237e] text-white px-5 py-4 flex items-start justify-between gap-3 rounded-t-2xl">
         <div>
@@ -4791,6 +4837,68 @@
         showToast('Gagal menyalin ke clipboard: ' + err.message, 'error');
       }
     }
+
+
+    /* ---------------------- SIDE DRAWER PANEL FILTER ---------------------- */
+    function openFilterDrawer() {
+      const drawer = document.getElementById('filterDrawer');
+      const backdrop = document.getElementById('filterDrawerBackdrop');
+      const openButton = document.getElementById('filterDrawerOpenButton');
+      if (!drawer || !backdrop) return;
+
+      drawer.style.transform = 'translateX(0)';
+      drawer.setAttribute('aria-hidden', 'false');
+      backdrop.classList.remove('hidden');
+      backdrop.setAttribute('aria-hidden', 'false');
+      if (openButton) {
+        openButton.classList.add('hidden');
+        openButton.setAttribute('aria-expanded', 'true');
+      }
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeFilterDrawer() {
+      const drawer = document.getElementById('filterDrawer');
+      const backdrop = document.getElementById('filterDrawerBackdrop');
+      const openButton = document.getElementById('filterDrawerOpenButton');
+      if (!drawer || !backdrop) return;
+
+      drawer.style.transform = 'translateX(-102%)';
+      drawer.setAttribute('aria-hidden', 'true');
+      backdrop.classList.add('hidden');
+      backdrop.setAttribute('aria-hidden', 'true');
+      if (openButton) {
+        openButton.classList.remove('hidden');
+        openButton.setAttribute('aria-expanded', 'false');
+      }
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    document.addEventListener('keydown', function(event) {
+      const drawer = document.getElementById('filterDrawer');
+      const drawerIsOpen = drawer && drawer.getAttribute('aria-hidden') === 'false';
+
+      if (event.key === 'Escape' && drawerIsOpen) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeFilterDrawer();
+        return;
+      }
+
+      const isSpace = event.code === 'Space' || event.key === ' ';
+      if (!isSpace || event.repeat || event.altKey || event.ctrlKey || event.metaKey || drawerIsOpen) return;
+
+      const target = event.target;
+      const isInteractiveTarget = target instanceof Element &&
+        target.closest('input, textarea, select, button, a, [contenteditable="true"], [role="textbox"]');
+      if (isInteractiveTarget) return;
+
+      const drilldownModal = document.getElementById('drilldownModal');
+      if (drilldownModal && !drilldownModal.classList.contains('hidden')) return;
+
+      event.preventDefault();
+      openFilterDrawer();
+    });
 
     // Jalankan inisialisasi setelah halaman siap
     // Interaksi standar modal Drill-Down:
