@@ -2371,13 +2371,13 @@
             const section = sectionEl ? sectionEl.value : 'a';
             const baseField = section === 'c' ? 'std' : 'plan';
             const sectionPattern = section === 'a' ? /(performance|pcs)/i
-                : section === 'b' ? /(production\\s*time|\\bjam\\b)/i
-                : /(pemakaian\\s*op|operator|\\bop\\b)/i;
+                : section === 'b' ? /(production\s*time|\bjam\b)/i
+                : /(pemakaian\s*op|operator|\bop\b)/i;
 
             const rows = parsePerformanceClipboardRows(String(pastedText));
             const isNumericCell = value => {
                 const text = String(value === undefined || value === null ? '' : value).trim();
-                return text === '' || /^[+-]?\\d[\\d.,\\s]*$/.test(text);
+                return text === '' || /^[+-]?\d[\d.,\s]*$/.test(text);
             };
             const getWeekCells = row => row.length >= 5 ? row.slice(-5) : row.slice();
 
