@@ -755,9 +755,16 @@
                         <label style="cursor: pointer; color: #1976d2;"><input type="checkbox" id="toggle-w5" onchange="calcMatrixPerformance()"> W5 (Opsional)</label>
                     </div>
 
-                    <div id="performance-paste-hint" style="font-size: 9px; line-height: 1.45; color: #475569; background: #f1f5f9; border-left: 3px solid #2563eb; padding: 7px 8px; margin: 0 0 10px 0; border-radius: 3px;">
-                        <strong>Paste dari Excel:</strong> salin angka Week 1–5 saja (tanpa kolom TOTAL), lalu klik kolom awal dan tekan Ctrl + V. Satu baris mengisi jenis data yang dipilih; dua baris dari W1 Plan/Std mengisi Plan/Std dan Act sekaligus. Week 5 aktif otomatis bila ikut dipaste.
-                        <div id="performance-paste-status" aria-live="polite" style="margin-top: 3px; color: #166534;"></div>
+                    <div id="performance-paste-hint" style="font-size: 10px; line-height: 1.45; color: #334155; background: #f1f5f9; border-left: 3px solid #2563eb; padding: 9px; margin: 0 0 10px 0; border-radius: 4px;">
+                        <label for="performance-paste-section" style="display:block; font-weight:800; margin-bottom:5px;">Paste data dari Excel</label>
+                        <select id="performance-paste-section" style="width:100%; margin-bottom:6px; padding:6px; border:1px solid #cbd5e1; border-radius:4px; background:#fff; font-size:11px;">
+                            <option value="a">A. Performance (pcs)</option>
+                            <option value="b">B. Production Time (jam)</option>
+                            <option value="c">C. Pemakaian Operator</option>
+                        </select>
+                        <textarea id="performance-excel-paste" rows="3" placeholder="Klik di sini, lalu tekan Ctrl + V untuk menempel data Excel..." onpaste="handlePerformancePasteBox(event)" style="display:block; width:100%; box-sizing:border-box; resize:vertical; padding:7px; border:1px solid #cbd5e1; border-radius:4px; background:#fff; font:10px/1.4 Arial,sans-serif;"></textarea>
+                        <div style="font-size:9px; color:#64748b; margin-top:5px;">Pilih kategori, lalu paste baris Planning dan Actual Planning. Bisa salin 5 kolom Week 1–5 saja atau satu baris Excel lengkap yang berisi label dan TOTAL; sistem mengambil 5 kolom minggu paling kanan.</div>
+                        <div id="performance-paste-status" aria-live="polite" style="margin-top:5px; color:#166534; font-weight:700;"></div>
                     </div>
                     <div style="font-size: 11px; font-weight: 800; margin: 12px 0 8px 0; color: var(--navy-blue); background: #eee; padding: 4px; text-align: center;">A. PERFORMANCE (pcs)</div>
                     <div class="form-row"><div class="form-group"><label>W1 Plan</label><input type="number" id="in-a-w1-plan" value="0"></div><div class="form-group"><label>W1 Act</label><input type="number" id="in-a-w1-act" value="0"></div></div>
@@ -2348,6 +2355,97 @@
                 }
                 return cleaned;
             });
+        }
+
+        // Paste langsung melalui textarea khusus Performance Assembly.
+        // Jika data disalin bersama label dan kolom TOTAL, ambil lima kolom paling kanan (Week 1-5).
+        function handlePerformancePasteBox(event) {
+            const clipboard = event.clipboardData || window.clipboardData;
+            const pastedText = clipboard ? clipboard.getData('text') : '';
+            if (pastedText === undefined || pastedText === null || pastedText === '') return;
+
+            event.preventDefault();
+            if (event.target) event.target.value = String(pastedText);
+
+            const sectionEl = document.getElementById('performance-paste-section');
+            const section = sectionEl ? sectionEl.value : 'a';
+            const baseField = section === 'c' ? 'std' : 'plan';
+            const sectionPattern = section === 'a' ? /(performance|pcs)/i
+                : section === 'b' ? /(production\\s*time|\\bjam\\b)/i
+                : /(pemakaian\\s*op|operator|\\bop\\b)/i;
+
+            const rows = parsePerformanceClipboardRows(String(pastedText));
+            const isNumericCell = value => {
+                const text = String(value === undefined || value === null ? '' : value).trim();
+                return text === '' || /^[+-]?\\d[\\d.,\\s]*$/.test(text);
+            };
+            const getWeekCells = row => row.length >= 5 ? row.slice(-5) : row.slice();
+
+            // Jika label baris ikut tersalin, pilih hanya baris kategori yang dipilih.
+            const labeledRows = rows.filter(row => {
+                const label = String(row[0] || '');
+                const cells = getWeekCells(row);
+                return sectionPattern.test(label) &&
+                    cells.some(value => String(value).trim() !== '') &&
+                    cells.every(isNumericCell);
+            });
+
+            // Jika pengguna hanya menyalin angka Week 1-5, tidak ada label kategori.
+            const numericRows = rows.filter(row => {
+                const cells = getWeekCells(row);
+                return cells.some(value => String(value).trim() !== '') &&
+                    cells.every(isNumericCell);
+            });
+            const dataRows = labeledRows.length ? labeledRows : numericRows;
+
+            if (!dataRows.length) {
+                const status = document.getElementById('performance-paste-status');
+                if (status) status.textContent = 'Data belum terbaca. Pastikan yang disalin berisi angka Week 1–5.';
+                return;
+            }
+
+            const firstRow = getWeekCells(dataRows[0]);
+            const secondRow = dataRows.length > 1 ? getWeekCells(dataRows[1]) : null;
+            let filled = 0;
+            let ignored = 0;
+            let touchedWeek5 = false;
+
+            const setValue = (week, field, rawValue) => {
+                if (week < 1 || week > 5) { ignored++; return; }
+                const input = document.getElementById('in-' + section + '-w' + week + '-' + field);
+                if (!input) { ignored++; return; }
+                const value = String(rawValue === undefined || rawValue === null ? '' : rawValue).trim();
+                if (value === '') {
+                    input.value = '';
+                } else {
+                    const parsed = parseAnyNumber(value);
+                    if (!Number.isFinite(parsed)) { ignored++; return; }
+                    input.value = String(parsed);
+                }
+                filled++;
+                if (week === 5) touchedWeek5 = true;
+            };
+
+            firstRow.slice(0, 5).forEach((value, index) => setValue(index + 1, baseField, value));
+            if (secondRow) {
+                secondRow.slice(0, 5).forEach((value, index) => setValue(index + 1, 'act', value));
+            }
+
+            if (touchedWeek5) {
+                const week5Toggle = document.getElementById('toggle-w5');
+                if (week5Toggle) week5Toggle.checked = true;
+            }
+
+            calcMatrixPerformance();
+
+            const status = document.getElementById('performance-paste-status');
+            if (status) {
+                const categoryName = section === 'a' ? 'Performance (pcs)'
+                    : section === 'b' ? 'Production Time (jam)' : 'Pemakaian Operator';
+                status.textContent = 'Berhasil: ' + filled + ' sel ' + categoryName +
+                    (secondRow ? ' (Planning dan Actual Planning)' : ' (Planning/Std saja)') +
+                    (touchedWeek5 ? ', Week 5 diaktifkan.' : '.');
+            }
         }
 
         function handlePerformanceMatrixPaste(event) {
