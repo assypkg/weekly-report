@@ -641,7 +641,7 @@
         <div id="accExport" class="hidden px-4 sm:px-5 pb-4 pt-2 border-t border-slate-100">
           <div class="flex flex-wrap gap-2.5 mt-1">
             <button type="button" onclick="exportToPerformanceModule()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0f766e] hover:bg-teal-800 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
-              ⇄ Kirim ke Modul Performance
+              ⇄ Export JSON Modul Performance
             </button>
             <button type="button" onclick="exportCleanExcel()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2e7d32] hover:bg-green-800 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
               📊 Export Excel (.xlsx) Bersih
@@ -3856,19 +3856,21 @@
       const { year, month, cutoff, cutoffPct, topN } = getFilterState();
 
       if (month === 'ALL') {
-        showToast('Pilih satu bulan terlebih dahulu. Transfer ke modul Performance menggunakan Week 1–6 sesuai siklus Kamis–Rabu.', 'warning');
+        showToast('Pilih satu bulan tertentu sebelum membuat JSON Performance.', 'warning');
         return;
       }
 
       const jobs = getFilteredJobs();
       if (!jobs.length) {
-        showToast('Tidak ada data job pada periode aktif untuk ditransfer.', 'warning');
+        showToast('Tidak ada data job pada periode aktif untuk diekspor.', 'warning');
         return;
       }
 
+      // Modul Performance yang sudah ada menyediakan Week 1–5.
+      // Tolak periode enam minggu agar tidak ada data yang hilang atau salah dipetakan.
       const weeks = getThursdayWednesdayWeeks(year, month);
-      if (!weeks.length || weeks.length > 6) {
-        showToast('Jumlah minggu pada periode ini tidak didukung oleh template Performance.', 'error');
+      if (!weeks.length || weeks.length > 5) {
+        showToast('Periode ini memiliki lebih dari 5 minggu. Format modul Performance saat ini hanya mendukung W1–W5; ekspor dibatalkan agar data tidak hilang.', 'warning');
         return;
       }
 
@@ -3884,14 +3886,14 @@
         };
       });
 
+      // Struktur kpi mengikuti backupData() yang sudah digunakan modul Performance.
       const kpi = {
         a: {}, b: {}, c: {},
-        activeWeeks: weeks.map((week, index) => index + 1),
         leaderOverride: { plan: '', act: '' },
         layout: { showCloneHeaders: false, showLogo: false }
       };
 
-      for (let week = 1; week <= 6; week++) {
+      for (let week = 1; week <= 5; week++) {
         const values = weekTotals[week - 1] || {
           planQty: 0, actualQty: 0, planTime: 0, actualTime: 0, standardOp: 0, actualOp: 0
         };
@@ -3959,31 +3961,11 @@
       const monthName = MONTH_NAMES_ID[month].toUpperCase();
       const lastDay = new Date(year, month, 0).getDate();
       const periodLabel = `01 - ${String(lastDay).padStart(2, '0')} ${monthName} ${year}`;
-      const weekLabel = `WEEK ${weeks.length}`;
+      const weekLabel = `WEEK 1 - ${weeks.length}`;
 
+      // Kunci dan nama field sengaja sama dengan payload Backup JSON modul Performance.
+      // spaChanges dikosongkan agar admin mengisi Point 5 untuk periode yang baru.
       const payload = {
-        transferFormat: 'ASSEMBLY_PERFORMANCE_TRANSFER_V1',
-        schemaVersion: 1,
-        sourceMeta: {
-          source: 'Performance Assembly',
-          sourcePlant: plantName,
-          exportedAt: new Date().toISOString(),
-          year,
-          month,
-          monthName,
-          cutoffPct,
-          jobCount: jobs.length,
-          leaderCount: leaderRows.length,
-          topItemCount: analysisRows.length,
-          machineIssueCount: machineRows.length,
-          qualityIssueCount: qualityRows.length,
-          weeklyPeriods: weeks.map((week, index) => ({
-            week: index + 1,
-            startDate: week.startDate,
-            endDate: week.endDate
-          })),
-          note: 'Point 5 — Laporan Pergantian SPA Assembling sengaja dikosongkan untuk diisi admin di modul Performance.'
-        },
         header: {
           plant: plantName,
           week: weekLabel,
@@ -4000,28 +3982,8 @@
         qualityIssues: qualityRows
       };
 
-      const transferJson = JSON.stringify(payload);
-      const transferKey = 'assemblyPerformanceTransferPending';
-
-      // Di dalam portal index.html, kirim langsung ke modul Performance memakai LocalStorage.
-      // Jika modul dibuka mandiri, sediakan file JSON sebagai jalur transfer manual.
-      try {
-        if (window.parent && window.parent !== window && typeof window.parent.loadApp === 'function') {
-          localStorage.setItem(transferKey, transferJson);
-          window.parent.loadApp(
-            null,
-            'performance.html?v=20261206transfer1',
-            { dataset: { title: 'Performance' } }
-          );
-          showToast('Data sedang dikirim ke modul Performance. Point 5 SPA tetap menunggu input admin.', 'success');
-          return;
-        }
-      } catch (error) {
-        console.warn('Transfer langsung tidak tersedia, beralih ke file JSON:', error);
-      }
-
-      const fileName = `TRANSFER_PERFORMANCE_${plantName.replace(/[^a-z0-9]+/gi, '_').toUpperCase()}_${year}_${String(month).padStart(2, '0')}.json`;
-      const blob = new Blob([transferJson], { type: 'application/json;charset=utf-8' });
+      const fileName = `PERFORMANCE_${plantName.replace(/[^a-z0-9]+/gi, '_').toUpperCase()}_${year}_${String(month).padStart(2, '0')}.json`;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -4032,7 +3994,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
       showToast(
-        `File transfer siap: ${fmtNum(jobs.length)} job, ${weeks.length} minggu, ${leaderRows.length} leader. Import file ini ke modul Performance. Point 5 SPA tetap kosong.`,
+        `JSON kompatibel dengan modul Performance berhasil dibuat: ${fmtNum(jobs.length)} job, ${weeks.length} minggu, ${leaderRows.length} leader. Point 5 SPA dikosongkan untuk admin.`,
         'success'
       );
     }
