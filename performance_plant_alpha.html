@@ -1099,6 +1099,23 @@
     let chartMachineInstance = null;
     let chartDailyInstance = null;
 
+    // Default kolom tersembunyi untuk mempersingkat lembar analisis.
+    const TOP_ITEM_DEFAULT_HIDDEN_COLUMNS = ['moderate', 'severe', 'masterScore', 'firstDate', 'lastDate', 'allCauses'];
+    let topItemHiddenColumns = new Set(TOP_ITEM_DEFAULT_HIDDEN_COLUMNS);
+
+    const DRILLDOWN_HIDEABLE_COLUMNS = [
+      { key: 'lineShift', label: 'Line/Shift' },
+      { key: 'planActTime', label: 'Plan / Act (Jam)' },
+      { key: 'pctPlan', label: '% Plan' },
+      { key: 'primaryCause', label: 'Masalah Utama' },
+      { key: 'machine', label: 'Mesin' }
+    ];
+    let currentDrilldownVisibleColumns = new Set([
+      'rowNo', 'date', 'kpLine', 'lineShift', 'itemCode', 'description',
+      'planActTime', 'stdActQty', 'pctPlan', 'prodRatio', 'primaryCause',
+      'machine', 'remarks', 'edit'
+    ]);
+
     // Callback konfirmasi modal
     let confirmCallback = null;
 
@@ -2803,6 +2820,31 @@
       showToast('File Excel drill-down berhasil diunduh.', 'success');
     }
 
+    function applyTopItemColumnVisibility() {
+      document.querySelectorAll('[data-top-item-col]').forEach(cell => {
+        cell.classList.toggle('column-hidden', topItemHiddenColumns.has(cell.dataset.topItemCol));
+      });
+      document.querySelectorAll('[data-top-item-toggle]').forEach(input => {
+        input.checked = !topItemHiddenColumns.has(input.dataset.topItemToggle);
+      });
+    }
+
+    function setTopItemColumnVisible(columnKey, isVisible) {
+      if (isVisible) topItemHiddenColumns.delete(columnKey);
+      else topItemHiddenColumns.add(columnKey);
+      applyTopItemColumnVisibility();
+    }
+
+    function resetTopItemColumns() {
+      topItemHiddenColumns = new Set(TOP_ITEM_DEFAULT_HIDDEN_COLUMNS);
+      applyTopItemColumnVisibility();
+      showToast('Tampilan kolom Top Item dikembalikan ke pengaturan awal.', 'info');
+    }
+
+    function getVisibleTopItemColumnCount() {
+      return document.querySelectorAll('#tab-topitem thead [data-top-item-col]:not(.column-hidden)').length;
+    }
+
     /* ---------------------- TAB 2: ANALISA TOP ITEM (< CUTOFF) ---------------------- */
     function buildTopItemsData() {
       const { cutoff } = getFilterState();
@@ -2890,33 +2932,34 @@
       const tbody = document.getElementById('topItemTableBody');
 
       if (displayList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="17" class="px-4 py-10 text-center text-slate-400 font-medium">Tidak ada item di bawah Cutoff (${cutoffPct}%) pada periode ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-10 text-center text-slate-400 font-medium">Tidak ada item di bawah Cutoff (${cutoffPct}%) pada periode ini.</td></tr>`;
+        applyTopItemColumnVisibility();
         return;
       }
 
       tbody.innerHTML = displayList.map((it, idx) => `
         <tr onclick="openItemDrilldown('${escapeHtml(it.itemCode)}')" class="hover:bg-indigo-50/60 transition cursor-pointer">
-          <td class="px-3 py-2.5 text-center font-display font-extrabold text-[#1a237e]">${idx + 1}</td>
-          <td class="px-3 py-2.5 font-mono font-bold text-[#1a237e] whitespace-nowrap underline decoration-dotted">${escapeHtml(it.itemCode)}</td>
-          <td class="px-3 py-2.5 text-slate-700">${escapeHtml(it.description)}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap">${escapeHtml(it.linesInvolved)}</td>
-          <td class="px-3 py-2.5 text-center font-semibold">${fmtNum(it.totalOps)}</td>
-          <td class="px-3 py-2.5 text-center font-bold text-[#c62828]">${fmtNum(it.totalFailures)}</td>
-          <td class="px-3 py-2.5 text-center font-bold text-[#ef6c00]">${fmtNum(it.moderate)}</td>
-          <td class="px-3 py-2.5 text-center font-bold text-[#c62828]">${fmtNum(it.severe)}</td>
-          <td class="px-3 py-2.5 text-right font-semibold">${fmtPct(it.failurePct)}</td>
-          <td class="px-3 py-2.5 text-right font-mono font-semibold text-[#6a1b9a]">${fmtNum(it.masterScore, 2)}</td>
-          <td class="px-3 py-2.5 text-right">
+          <td data-top-item-col="rank" class="px-3 py-2.5 text-center font-display font-extrabold text-[#1a237e]">${idx + 1}</td>
+          <td data-top-item-col="itemCode" class="px-3 py-2.5 font-mono font-bold text-[#1a237e] whitespace-nowrap underline decoration-dotted">${escapeHtml(it.itemCode)}</td>
+          <td data-top-item-col="description" class="px-3 py-2.5 text-slate-700">${escapeHtml(it.description)}</td>
+          <td data-top-item-col="linesInvolved" class="px-3 py-2.5 whitespace-nowrap">${escapeHtml(it.linesInvolved)}</td>
+          <td data-top-item-col="totalOps" class="px-3 py-2.5 text-center font-semibold">${fmtNum(it.totalOps)}</td>
+          <td data-top-item-col="totalFailures" class="px-3 py-2.5 text-center font-bold text-[#c62828]">${fmtNum(it.totalFailures)}</td>
+          <td data-top-item-col="moderate" class="px-3 py-2.5 text-center font-bold text-[#ef6c00]">${fmtNum(it.moderate)}</td>
+          <td data-top-item-col="severe" class="px-3 py-2.5 text-center font-bold text-[#c62828]">${fmtNum(it.severe)}</td>
+          <td data-top-item-col="failurePct" class="px-3 py-2.5 text-right font-semibold">${fmtPct(it.failurePct)}</td>
+          <td data-top-item-col="masterScore" class="px-3 py-2.5 text-right font-mono font-semibold text-[#6a1b9a]">${fmtNum(it.masterScore, 2)}</td>
+          <td data-top-item-col="avgProdRatio" class="px-3 py-2.5 text-right">
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${getRatioBadgeClass(it.avgProdRatio, cutoff)}">${fmtPct(it.avgProdRatio)}</span>
           </td>
-          <td class="px-3 py-2.5 text-right">
+          <td data-top-item-col="lowestProdRatio" class="px-3 py-2.5 text-right">
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${getRatioBadgeClass(it.lowestProdRatio, cutoff)}">${fmtPct(it.lowestProdRatio)}</span>
           </td>
-          <td class="px-3 py-2.5 whitespace-nowrap font-medium">${escapeHtml(it.lowestOperator)}</td>
-          <td class="px-3 py-2.5 text-slate-600">${escapeHtml(it.lowestAlasan)}</td>
-          <td class="px-3 py-2.5 text-center whitespace-nowrap">${fmtDateDisplay(it.firstDate)}</td>
-          <td class="px-3 py-2.5 text-center whitespace-nowrap">${fmtDateDisplay(it.lastDate)}</td>
-          <td class="px-3 py-2.5 text-slate-700">${escapeHtml(it.allCauses)}</td>
+          <td data-top-item-col="lowestOperator" class="px-3 py-2.5 whitespace-nowrap font-medium">${escapeHtml(it.lowestOperator)}</td>
+          <td data-top-item-col="lowestAlasan" class="px-3 py-2.5 text-slate-600">${escapeHtml(it.lowestAlasan)}</td>
+          <td data-top-item-col="firstDate" class="px-3 py-2.5 text-center whitespace-nowrap">${fmtDateDisplay(it.firstDate)}</td>
+          <td data-top-item-col="lastDate" class="px-3 py-2.5 text-center whitespace-nowrap">${fmtDateDisplay(it.lastDate)}</td>
+          <td data-top-item-col="allCauses" class="px-3 py-2.5 text-slate-700">${escapeHtml(it.allCauses)}</td>
         </tr>
       `).join('');
     }
