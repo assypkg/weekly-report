@@ -2945,7 +2945,46 @@
         renderQualityIssueEditor();
         
         calcMatrixPerformance();
-        updatePrintSettings(); 
+        updatePrintSettings();
+
+        // Terima transfer langsung dari iframe Plant Alpha / Plant Beta.
+        // Storage event menangani iframe Performance yang sudah pernah dibuka; pembacaan awal
+        // menangani modul Performance yang baru dibuat oleh portal.
+        const ASSEMBLY_TRANSFER_STORAGE_KEY = 'assemblyPerformanceTransferPending';
+
+        function consumePendingAssemblyTransfer(jsonText) {
+            if (!jsonText) return;
+            try {
+                const payload = JSON.parse(jsonText);
+                if (payload.transferFormat !== 'ASSEMBLY_PERFORMANCE_TRANSFER_V1') return;
+
+                const transferFile = new File(
+                    [jsonText],
+                    'assembly-performance-transfer.json',
+                    { type: 'application/json' }
+                );
+                restoreData({ target: { files: [transferFile] } });
+                localStorage.removeItem(ASSEMBLY_TRANSFER_STORAGE_KEY);
+            } catch (error) {
+                console.error('Gagal memproses transfer Performance Assembly:', error);
+                alert('Transfer Performance Assembly gagal dibaca. Silakan gunakan Import Data dari Performance Assembly secara manual.');
+            }
+        }
+
+        window.addEventListener('storage', function(event) {
+            if (event.key === ASSEMBLY_TRANSFER_STORAGE_KEY && event.newValue) {
+                consumePendingAssemblyTransfer(event.newValue);
+            }
+        });
+
+        try {
+            const pendingAssemblyTransfer = localStorage.getItem(ASSEMBLY_TRANSFER_STORAGE_KEY);
+            if (pendingAssemblyTransfer) {
+                consumePendingAssemblyTransfer(pendingAssemblyTransfer);
+            }
+        } catch (error) {
+            console.warn('Pemeriksaan transfer Performance Assembly dilewati:', error);
+        }
     </script>
 </body>
 </html>
