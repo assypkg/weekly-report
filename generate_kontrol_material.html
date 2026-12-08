@@ -1243,6 +1243,36 @@
     return '';
   }
 
+  function extractProductNameFromRow3(matrix) {
+    // Nama produk pada template Kontrol Material selalu berada di baris Excel ke-3.
+    // Cari seluruh kolom karena posisi kolom awal dapat berbeda antar file.
+    const row3 = Array.isArray(matrix && matrix[2]) ? matrix[2] : [];
+    const candidates = [];
+
+    for (const rawCell of row3) {
+      const raw = String(sanitizeCell(rawCell) ?? '')
+        .replace(/\\r?\\n/g, ' ')
+        .replace(/\\s+/g, ' ')
+        .trim();
+
+      if (!raw) continue;
+
+      const hasColonMarker = /^(?:NAMA\\s*BARANG\\s*)?:/i.test(raw);
+      const value = raw
+        .replace(/^(?:NAMA\\s*BARANG\\s*)?:\\s*/i, '')
+        .trim();
+
+      if (!value) continue;
+      if (/^(BAGIAN|NAMA\\s*BARANG|KODE\\s*ITEM|KODE\\s*WIP|ASSEMBLING|KONTROL\\s*MATERIAL)\\b/i.test(value)) continue;
+      if (/^(FG-|WI-)/i.test(value)) continue;
+
+      candidates.push({ value, hasColonMarker });
+    }
+
+    const selected = candidates.find(item => item.hasColonMarker) || candidates[0];
+    return selected ? selected.value : '';
+  }
+
   function deriveNameFromFileName(fileName) {
     if (!fileName) return '';
     return fileName
@@ -1300,6 +1330,11 @@
         if (extracted && /^WI-|^R\d+|^M\d+|^PZ/i.test(extracted)) wipCode = extracted.toUpperCase();
       }
     }
+
+    // Prioritaskan nama produk dari baris Excel ke-3, terlepas dari posisi kolom
+    // maupun posisi header tabel. Metadata lama tetap menjadi fallback bila baris ini kosong.
+    const productNameFromRow3 = extractProductNameFromRow3(matrix);
+    if (productNameFromRow3) foundExplicitProd = productNameFromRow3;
 
     if (foundExplicitProd) rawProdName = foundExplicitProd;
     if (foundExplicitFg) {
