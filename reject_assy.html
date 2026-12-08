@@ -770,7 +770,7 @@
           </div>
           <div class="week-toggle-bar" id="weekToggleBar_sec3"></div>
           <div class="excel-paste-box">
-            <div class="helper-text"><strong>Smart Mapping (Sec D):</strong> Bisa paste langsung dari tabel laporan: Type Produk | Nama Produk | Total Order | Qty Reject | % Reject | Top 3 Penyumbang. Persentase akan dilewati otomatis dan tiga defect di kolom Top 3 dipisahkan. Format Defect 1 | Qty 1 | Defect 2 | Qty 2 | Defect 3 | Qty 3 juga tetap didukung.</div>
+            <div class="helper-text"><strong>Smart Mapping (Sec D):</strong> Bisa paste langsung dari tabel laporan: Type Produk | Nama Produk | Total Finish Good | Qty Reject | % Reject | Top 3 Penyumbang. Persentase akan dilewati otomatis dan tiga defect di kolom Top 3 dipisahkan. Format Defect 1 | Qty 1 | Defect 2 | Qty 2 | Defect 3 | Qty 3 juga tetap didukung.</div>
             <textarea id="pasteSec3" placeholder="Paste data Excel Section D di sini..." oninput="handleExcelPasteTopProduct('sec3', this.value)"></textarea>
           </div>
           <div class="editor-table-wrap" id="editorSec3"></div>
@@ -793,7 +793,7 @@
           </div>
           <div class="week-toggle-bar" id="weekToggleBar_sec4"></div>
           <div class="excel-paste-box">
-            <div class="helper-text"><strong>Smart Mapping (Sec E):</strong> Bisa paste langsung dari tabel laporan: Type Produk | Nama Produk | Total Order | Qty Reject | % Reject | Top 3 Penyumbang. Persentase akan dilewati otomatis dan tiga defect di kolom Top 3 dipisahkan. Format Defect 1 | Qty 1 | Defect 2 | Qty 2 | Defect 3 | Qty 3 juga tetap didukung.</div>
+            <div class="helper-text"><strong>Smart Mapping (Sec E):</strong> Bisa paste langsung dari tabel laporan: Type Produk | Nama Produk | Total Finish Good | Qty Reject | % Reject | Top 3 Penyumbang. Persentase akan dilewati otomatis dan tiga defect di kolom Top 3 dipisahkan. Format Defect 1 | Qty 1 | Defect 2 | Qty 2 | Defect 3 | Qty 3 juga tetap didukung.</div>
             <textarea id="pasteSec4" placeholder="Paste data Excel Section E di sini..." oninput="handleExcelPasteTopProduct('sec4', this.value)"></textarea>
           </div>
           <div class="editor-table-wrap" id="editorSec4"></div>
@@ -1341,7 +1341,7 @@
       activeWeeks.forEach(w => {
         html += `<h4 style="color:#38bdf8; margin-top:10px; margin-bottom:4px; font-size:11px;">MINGGU KE-${w + 1}</h4>`;
         html += `<table class="editor-table" style="margin-bottom:8px; min-width:760px;">
-          <thead><tr><th>TYPE PRODUK</th><th>NAMA PRODUK</th><th>ORDER</th><th>${qtyLabel}</th><th class="top3-editor-col">TOP 3 PENYUMBANG REJECT (NAMA & QTY)</th><th>HAPUS</th></tr></thead><tbody>`;
+          <thead><tr><th>TYPE PRODUK</th><th>NAMA PRODUK</th><th>FinishGood</th><th>${qtyLabel}</th><th class="top3-editor-col">TOP 3 PENYUMBANG REJECT (NAMA & QTY)</th><th>HAPUS</th></tr></thead><tbody>`;
 
         safeArr(appState[secKey][w]).forEach((item, rIdx) => {
           const pIdx = PRODUCT_TYPES.indexOf(item.type);
@@ -1357,7 +1357,7 @@
               <input type="text" class="top3-qty" inputmode="numeric" placeholder="Qty" value="${safeNum(entry.qty)}" oninput="onEditTop3('${secKey}', ${w}, ${rIdx}, ${t}, 'qty', this.value)" />
             </div>`;
           }
-          top3Inputs += '<span class="top3-editor-hint">Persentase dihitung otomatis dari Qty ÷ Total Order.</span></div>';
+          top3Inputs += '<span class="top3-editor-hint">Persentase dihitung otomatis dari Qty ÷ FinishGood.</span></div>';
 
           html += `<tr>
             <td class="prod-label"><input type="text" style="width:90px; text-align:left; color:#38bdf8;" value="${escapeHTML(safeStr(item.type))}" oninput="onEditDynamic('${secKey}', ${w}, ${rIdx}, 'type', this.value)"></td>
@@ -1677,7 +1677,7 @@
       const isHeaderOrTotal = rowText => {
         const upper = String(rowText || '').toUpperCase();
         return upper.includes('TYPE PRODUK') || upper.includes('TIPE PRODUK') ||
-          upper.includes('NAMA PRODUK') || upper.includes('TOTAL ORDER') ||
+          upper.includes('NAMA PRODUK') || upper.includes('TOTAL FINISH GOOD') || upper.includes('TOTAL ORDER') ||
           upper.includes('PERSENTASE REJECT') || upper.includes('TOP 3 PENYUMBANG') ||
           upper.includes('SUBTOTAL') || upper.includes('GRAND TOTAL') ||
           upper.includes('TOTAL WEEK');
@@ -1910,7 +1910,7 @@
               <col style="width:12%;"><col style="width:12%;"><col style="width:27%;">
             </colgroup>
             <thead>
-              <tr class="sub-header"><th>TYPE PRODUK</th><th>NAMA PRODUK</th><th>TOTAL ORDER</th><th>${qtyLabel}</th><th>PERSENTASE REJECT</th><th>TOP 3 PENYUMBANG REJECT</th></tr>
+              <tr class="sub-header"><th>TYPE PRODUK</th><th>NAMA PRODUK</th><th>TOTAL FINISH GOOD</th><th>${qtyLabel}</th><th>PERSENTASE REJECT</th><th>TOP 3 PENYUMBANG REJECT</th></tr>
             </thead>
             <tbody>`;
 
