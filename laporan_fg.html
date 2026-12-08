@@ -1899,9 +1899,9 @@
 
         if (!isAtEnd || currentValue.length === 0) return;
 
-        const existingEndsWithNewline = /[\\r\\n]$/.test(currentValue);
-        const pastedStartsWithNewline = /^[\\r\\n]/.test(clipboardText);
-        const separator = (!existingEndsWithNewline && !pastedStartsWithNewline) ? '\\n' : '';
+        const existingEndsWithNewline = /[\r\n]$/.test(currentValue);
+        const pastedStartsWithNewline = /^[\r\n]/.test(clipboardText);
+        const separator = (!existingEndsWithNewline && !pastedStartsWithNewline) ? '\n' : '';
 
         if (!separator) return;
 
