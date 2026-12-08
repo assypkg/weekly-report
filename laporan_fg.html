@@ -1884,6 +1884,37 @@
         );
       });
 
+      // Smart paste separator:
+      // When another report is pasted at the end of existing content, add a newline
+      // automatically so users can paste reports consecutively without Shift+Enter.
+      // Pasting into the middle or replacing a selection keeps the browser's normal behavior.
+      els.textarea.addEventListener('paste', function (e) {
+        const clipboardText = e.clipboardData && e.clipboardData.getData('text/plain');
+        if (!clipboardText) return;
+
+        const currentValue = els.textarea.value;
+        const caretStart = els.textarea.selectionStart;
+        const caretEnd = els.textarea.selectionEnd;
+        const isAtEnd = caretStart === currentValue.length && caretEnd === currentValue.length;
+
+        if (!isAtEnd || currentValue.length === 0) return;
+
+        const existingEndsWithNewline = /[\\r\\n]$/.test(currentValue);
+        const pastedStartsWithNewline = /^[\\r\\n]/.test(clipboardText);
+        const separator = (!existingEndsWithNewline && !pastedStartsWithNewline) ? '\\n' : '';
+
+        if (!separator) return;
+
+        e.preventDefault();
+        const insertion = separator + clipboardText;
+        const nextValue = currentValue.slice(0, caretStart) + insertion + currentValue.slice(caretEnd);
+        const nextCaret = caretStart + insertion.length;
+
+        els.textarea.value = nextValue;
+        els.textarea.setSelectionRange(nextCaret, nextCaret);
+        els.textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+
       // Keyboard handler on textarea:
       // - When enterNewlineMode is ON (default on mobile/HP), NEVER preventDefault on Enter!
       // - When enterNewlineMode is OFF (default on desktop), Enter submits and Shift+Enter inserts newline.
