@@ -1251,19 +1251,19 @@
 
     for (const rawCell of row3) {
       const raw = String(sanitizeCell(rawCell) ?? '')
-        .replace(/\\r?\\n/g, ' ')
-        .replace(/\\s+/g, ' ')
+        .replace(/\r?\n/g, ' ')
+        .replace(/\s+/g, ' ')
         .trim();
 
       if (!raw) continue;
 
-      const hasColonMarker = /^(?:NAMA\\s*BARANG\\s*)?:/i.test(raw);
+      const hasColonMarker = /^(?:NAMA\s*BARANG\s*)?:/i.test(raw);
       const value = raw
-        .replace(/^(?:NAMA\\s*BARANG\\s*)?:\\s*/i, '')
+        .replace(/^(?:NAMA\s*BARANG\s*)?:\s*/, '')
         .trim();
 
       if (!value) continue;
-      if (/^(BAGIAN|NAMA\\s*BARANG|KODE\\s*ITEM|KODE\\s*WIP|ASSEMBLING|KONTROL\\s*MATERIAL)\\b/i.test(value)) continue;
+      if (/^(BAGIAN|NAMA\s*BARANG|KODE\s*ITEM|KODE\s*WIP|ASSEMBLING|KONTROL\s*MATERIAL)\b/i.test(value)) continue;
       if (/^(FG-|WI-)/i.test(value)) continue;
 
       candidates.push({ value, hasColonMarker });
