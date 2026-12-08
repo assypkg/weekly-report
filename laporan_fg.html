@@ -1884,34 +1884,27 @@
         );
       });
 
-      // Smart paste separator:
-      // When another report is pasted at the end of existing content, add a newline
-      // automatically so users can paste reports consecutively without Shift+Enter.
-      // Pasting into the middle or replacing a selection keeps the browser's normal behavior.
+      // Smart paste: always append the copied report to the end of the textarea.
+      // The current caret/selection is intentionally ignored so a misclick cannot
+      // overwrite or split a report that has already been pasted.
       els.textarea.addEventListener('paste', function (e) {
         const clipboardText = e.clipboardData && e.clipboardData.getData('text/plain');
-        if (!clipboardText) return;
-
-        const currentValue = els.textarea.value;
-        const caretStart = els.textarea.selectionStart;
-        const caretEnd = els.textarea.selectionEnd;
-        const isAtEnd = caretStart === currentValue.length && caretEnd === currentValue.length;
-
-        if (!isAtEnd || currentValue.length === 0) return;
-
-        const existingEndsWithNewline = /[\r\n]$/.test(currentValue);
-        const pastedStartsWithNewline = /^[\r\n]/.test(clipboardText);
-        const separator = (!existingEndsWithNewline && !pastedStartsWithNewline) ? '\n' : '';
-
-        if (!separator) return;
+        if (clipboardText == null || clipboardText === '') return;
 
         e.preventDefault();
-        const insertion = separator + clipboardText;
-        const nextValue = currentValue.slice(0, caretStart) + insertion + currentValue.slice(caretEnd);
-        const nextCaret = caretStart + insertion.length;
 
+        const currentValue = els.textarea.value;
+        const endsWithBlankLine = /(?:\r\n|\n|\r){2}$/.test(currentValue);
+        const endsWithLineBreak = /(?:\r\n|\n|\r)$/.test(currentValue);
+        const separator = currentValue.length === 0
+          ? ''
+          : (endsWithBlankLine ? '' : (endsWithLineBreak ? '\n' : '\n\n'));
+
+        const nextValue = currentValue + separator + clipboardText;
         els.textarea.value = nextValue;
-        els.textarea.setSelectionRange(nextCaret, nextCaret);
+
+        // Move the caret to the end after appending, ready for the next paste.
+        els.textarea.setSelectionRange(nextValue.length, nextValue.length);
         els.textarea.dispatchEvent(new Event('input', { bubbles: true }));
       });
 
