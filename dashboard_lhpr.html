@@ -889,7 +889,7 @@
             const prevWeek = prevWeekMap[activeWeek] || null;
             const weekLabel = activeWeek === 'all' ? 'AKUMULASI W1-W5' : activeWeek.toUpperCase();
 
-            // 1. Kartu 1: Total Reject & Tren WoW
+            // 1. Kartu 1: Total Reject & Tren WoW (pcs dan jumlah kasus)
             let currentCases = 0;
             let currentPcs = 0;
             if (activeWeek === 'all') {
@@ -919,46 +919,93 @@
                 }
             }
 
-            // 2. Kartu 2: Top 1 Jenis Reject (Pareto Utama)
-            let topDefectName = 'BELUM ADA DATA';
-            let topDefectVal = 0;
-            let totalDefectSum = 0;
-
+            // 2. Kartu 2: Top 3 Masalah berdasarkan jumlah kasus
+            let totalDefectCases = 0;
+            const rankedDefects = [];
             summaryData.forEach(item => {
-                let val = 0;
+                let cases = 0;
                 if (activeWeek === 'all') {
-                    weekKeys.forEach(wk => val += (parseInt(item[wk]) || 0));
+                    weekKeys.forEach(wk => cases += (parseInt(item[wk]) || 0));
                 } else {
-                    val = parseInt(item[activeWeek]) || 0;
+                    cases = parseInt(item[activeWeek]) || 0;
                 }
-                totalDefectSum += val;
-                if (val > topDefectVal) {
-                    topDefectVal = val;
-                    topDefectName = item.masalah.toUpperCase();
+                totalDefectCases += cases;
+                if (cases > 0) {
+                    rankedDefects.push({
+                        name: (item.masalah || 'TANPA NAMA').toUpperCase(),
+                        cases
+                    });
                 }
             });
-            const topDefectPct = totalDefectSum > 0 ? ((topDefectVal / totalDefectSum) * 100).toFixed(1) : 0;
 
-            // 3. Kartu 3: Item Paling Kritis
-            const filteredDetails = activeWeek === 'all' ? detailData : detailData.filter(d => d.week === activeWeek);
-            let itemMap = {};
-            let totalDetailPcs = 0;
+            rankedDefects.sort((a, b) =>
+                (b.cases - a.cases) || a.name.localeCompare(b.name, 'id')
+            );
+
+            const topDefectsHtml = rankedDefects.slice(0, 3).map((item, index) => {
+                const pct = totalDefectCases > 0
+                    ? ((item.cases / totalDefectCases) * 100).toFixed(1)
+                    : '0.0';
+                return `
+                    <div class="flex items-center justify-between gap-2 rounded-lg bg-rose-50/70 px-2.5 py-1.5">
+                        <div class="min-w-0 flex items-center gap-2">
+                            <span class="text-[10px] font-extrabold text-rose-500">${index + 1}.</span>
+                            <span class="text-[10px] font-extrabold text-slate-800 truncate" title="${item.name}">${item.name}</span>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <span class="text-[11px] font-extrabold text-rose-600">${item.cases} kasus</span>
+                            <span class="block text-[9px] font-semibold text-rose-500">${pct}%</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 3. Kartu 3: Top 3 Item Paling Kritis berdasarkan jumlah kasus
+            const filteredDetails = activeWeek === 'all'
+                ? detailData
+                : detailData.filter(d => d.week === activeWeek);
+
+            const itemMap = {};
             filteredDetails.forEach(d => {
-                const key = `${d.kode} - ${d.nama}`;
+                const key = `${d.kode || '-'} - ${d.nama || 'Tanpa Nama'}`;
                 const jml = parseInt(d.jumlah) || 0;
-                totalDetailPcs += jml;
-                if (!itemMap[key]) itemMap[key] = { kode: d.kode, nama: d.nama, pcs: 0, cases: 0 };
+                if (!itemMap[key]) {
+                    itemMap[key] = {
+                        kode: d.kode || '-',
+                        nama: d.nama || 'Tanpa Nama',
+                        pcs: 0,
+                        cases: 0
+                    };
+                }
                 itemMap[key].pcs += jml;
                 itemMap[key].cases += 1;
             });
 
-            let topItem = { kode: '-', nama: 'Belum Ada Data', pcs: 0, cases: 0 };
-            for (let k in itemMap) {
-                if (itemMap[k].pcs > topItem.pcs || (itemMap[k].pcs === topItem.pcs && itemMap[k].cases > topItem.cases)) {
-                    topItem = itemMap[k];
-                }
-            }
-            const topItemPct = totalDetailPcs > 0 ? ((topItem.pcs / totalDetailPcs) * 100).toFixed(1) : 0;
+            const rankedItems = Object.values(itemMap).sort((a, b) =>
+                (b.cases - a.cases) || a.nama.localeCompare(b.nama, 'id')
+            );
+            const totalItemCases = rankedItems.reduce((sum, item) => sum + item.cases, 0);
+
+            const topItemsHtml = rankedItems.slice(0, 3).map((item, index) => {
+                const pct = totalItemCases > 0
+                    ? ((item.cases / totalItemCases) * 100).toFixed(1)
+                    : '0.0';
+                return `
+                    <div class="flex items-center justify-between gap-2 rounded-lg bg-amber-50/70 px-2.5 py-1.5">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-extrabold text-amber-600">${index + 1}.</span>
+                                <span class="text-[10px] font-extrabold text-slate-800 truncate" title="${item.nama}">${item.nama}</span>
+                            </div>
+                            <div class="pl-4 text-[9px] font-semibold text-slate-500">${item.kode}</div>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <span class="text-[11px] font-extrabold text-amber-700">${item.cases} kasus</span>
+                            <span class="block text-[9px] font-semibold text-slate-500">${item.pcs.toLocaleString('id-ID')} pcs • ${pct}%</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
 
             const accentBorder = isFinal ? 'border-l-emerald-600' : 'border-l-blue-600';
 
@@ -976,38 +1023,35 @@
                     <div>${deltaBadgeHtml}</div>
                 </div>
 
-                <!-- KARTU 2: PARETO MASALAH TERTINGGI -->
+                <!-- KARTU 2: TOP 3 MASALAH -->
                 <div class="kpi-card-item bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-rose-600 flex flex-col justify-between">
                     <div class="flex items-center justify-between">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Top 1 Masalah (${weekLabel})</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Top 3 Masalah (${weekLabel})</span>
                         <div class="p-1.5 rounded-lg bg-rose-50 text-rose-600"><i data-lucide="alert-octagon" class="w-4 h-4"></i></div>
                     </div>
-                    <div class="my-1.5">
-                        <div class="text-sm font-extrabold text-slate-800 truncate" title="${topDefectName}">${topDefectName}</div>
-                        <div class="text-xs font-bold text-rose-600 mt-0.5">${topDefectVal} Kasus Temuan</div>
+                    <div class="my-1.5 space-y-1.5">
+                        ${topDefectsHtml || '<div class="text-[10px] text-slate-400 py-2">Belum ada data reject.</div>'}
                     </div>
                     <div>
-                        <span class="text-[10px] font-semibold bg-rose-50 text-rose-700 px-2.5 py-0.5 rounded-full border border-rose-200">Kontribusi: ${topDefectPct}% dari total kasus</span>
+                        <span class="text-[9px] font-semibold bg-rose-50 text-rose-700 px-2.5 py-1 rounded-full border border-rose-200">Urutan berdasarkan jumlah kasus</span>
                     </div>
                 </div>
 
-                <!-- KARTU 3: PRODUK PALING KRITIS -->
+                <!-- KARTU 3: TOP 3 ITEM PALING KRITIS -->
                 <div class="kpi-card-item bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-amber-500 flex flex-col justify-between">
                     <div class="flex items-center justify-between">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Item Paling Kritis (${weekLabel})</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Top 3 Item Paling Kritis (${weekLabel})</span>
                         <div class="p-1.5 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="package-x" class="w-4 h-4"></i></div>
                     </div>
-                    <div class="my-1.5">
-                        <div class="text-xs font-extrabold text-slate-800 truncate" title="${topItem.nama}">${topItem.nama}</div>
-                        <div class="text-[11px] font-bold text-amber-700 mt-0.5">${topItem.kode} • <span class="text-rose-600">${topItem.pcs.toLocaleString('id-ID')} pcs</span></div>
+                    <div class="my-1.5 space-y-1.5">
+                        ${topItemsHtml || '<div class="text-[10px] text-slate-400 py-2">Belum ada data item.</div>'}
                     </div>
                     <div>
-                        <span class="text-[10px] font-semibold bg-amber-50 text-amber-800 px-2.5 py-0.5 rounded-full border border-amber-200">${topItem.cases} kasus (${topItemPct}% qty reject)</span>
+                        <span class="text-[9px] font-semibold bg-amber-50 text-amber-800 px-2.5 py-1 rounded-full border border-amber-200">Peringkat berdasarkan jumlah kasus, bukan pcs</span>
                     </div>
                 </div>
             `;
         }
-
         // FUNGSI TOGGLE HIDE / UNHIDE SIDEBAR + AUTO REDRAW GRAFIK
         function toggleSidebar(shouldRedraw = true) {
             const sidebar = document.getElementById('sidebarPanel');
