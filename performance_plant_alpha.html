@@ -3957,15 +3957,29 @@
         return;
       }
 
-      // Modul Performance yang sudah ada menyediakan Week 1–5.
-      // Tolak periode enam minggu agar tidak ada data yang hilang atau salah dipetakan.
+      // Modul Performance tujuan menyediakan W1–W5.
+      // Bila bulan membentuk 6 potongan siklus, gabungkan sisa potongan paling akhir
+      // ke W5 agar seluruh job tetap masuk tanpa mengubah format modul Performance.
       const weeks = getThursdayWednesdayWeeks(year, month);
-      if (!weeks.length || weeks.length > 5) {
-        showToast('Periode ini memiliki lebih dari 5 minggu. Format modul Performance saat ini hanya mendukung W1–W5; ekspor dibatalkan agar data tidak hilang.', 'warning');
+      if (!weeks.length) {
+        showToast('Pembagian minggu untuk periode ini tidak ditemukan.', 'warning');
         return;
       }
 
-      const weekTotals = weeks.map(week => {
+      const exportWeeks = weeks.length > 5
+        ? [
+            ...weeks.slice(0, 4),
+            {
+              ...weeks[4],
+              endDate: weeks[weeks.length - 1].endDate
+            }
+          ]
+        : weeks;
+      const mergedWeekNote = weeks.length > exportWeeks.length
+        ? ` (W${exportWeeks.length}–W${weeks.length} digabung ke W${exportWeeks.length})`
+        : '';
+
+      const weekTotals = exportWeeks.map(week => {
         const periodJobs = jobs.filter(job => job.date >= week.startDate && job.date <= week.endDate);
         return {
           planQty: periodJobs.reduce((sum, job) => sum + (Number(job.stdQty) || 0), 0),
@@ -4052,7 +4066,7 @@
       const monthName = MONTH_NAMES_ID[month].toUpperCase();
       const lastDay = new Date(year, month, 0).getDate();
       const periodLabel = `01 - ${String(lastDay).padStart(2, '0')} ${monthName} ${year}`;
-      const weekLabel = `WEEK 1 - ${weeks.length}`;
+      const weekLabel = `WEEK 1 - ${exportWeeks.length}`;
 
       // Kunci dan nama field sengaja sama dengan payload Backup JSON modul Performance.
       // spaChanges dikosongkan agar admin mengisi Point 5 untuk periode yang baru.
@@ -4085,7 +4099,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
       showToast(
-        `JSON kompatibel dengan modul Performance berhasil dibuat: ${fmtNum(jobs.length)} job, ${weeks.length} minggu, ${leaderRows.length} leader. Point 5 SPA dikosongkan untuk admin.`,
+        `JSON kompatibel dengan modul Performance berhasil dibuat: ${fmtNum(jobs.length)} job, ${exportWeeks.length} minggu${mergedWeekNote}, ${leaderRows.length} leader. Point 5 SPA dikosongkan untuk admin.`,
         'success'
       );
     }
