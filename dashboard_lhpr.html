@@ -26,7 +26,7 @@
         @media print {
             @page {
                 size: A4 landscape;
-                margin: 0;
+                margin: 8mm;
             }
         }
     </style>
@@ -92,14 +92,13 @@
 
             thead { display: table-header-group !important; }
             /* Mode Share ke Operator: gunakan seluruh area kertas tanpa gap bawaan */
-            @page { margin: 0 !important; }
-            html, body {
+            body.operator-share-print {
                 margin: 0 !important;
                 padding: 0 !important;
                 width: 100% !important;
             }
             #operatorShareArea {
-                display: block !important;
+                width: 100% !important;
                 width: 100% !important;
                 max-width: none !important;
                 margin: 0 !important;
@@ -110,6 +109,8 @@
                 background: #ffffff !important;
                 overflow: visible !important;
             }
+            body.operator-share-print #operatorShareArea { display: block !important; }
+            body.operator-share-print #captureArea { display: none !important; }
             #operatorShareArea > header {
                 margin: 0 0 6px !important;
                 border-radius: 0 !important;
@@ -961,6 +962,9 @@
             const captureArea = window.getActiveDashboardArea ? window.getActiveDashboardArea() : document.getElementById('captureArea');
             const modeSwitcher = document.getElementById('dashboardModeSwitcher');
             const orientation = document.getElementById('selectPrintOrientation')?.value || 'landscape';
+            const pageStyleTag = document.getElementById('printOrientationStyle');
+            const originalPageStyle = pageStyleTag ? pageStyleTag.innerHTML : '';
+            const isOperatorPrint = window.activeDashboardModeForExport === 'operator';
             if (!captureArea) return;
             
             const wasSidebarVisible = sidebar && !sidebar.classList.contains('w-0');
@@ -977,11 +981,15 @@
             captureArea.style.maxWidth = targetPrintWidth + 'px';
             forcedChartWidth = targetPrintWidth - 48;
 
-            if (!window.activeDashboardModeForExport || window.activeDashboardModeForExport === 'meeting') redrawAllChartsOnly();
+            if (!isOperatorPrint) redrawAllChartsOnly();
+            if (isOperatorPrint && pageStyleTag) {
+                pageStyleTag.innerHTML = `@media print { @page { size: A4 ${orientation}; margin: 0 !important; } }`;
+            }
 
             // Beri waktu 300ms agar SVG selesai digambar secara penuh sebelum dialog PDF muncul
             await new Promise(resolve => setTimeout(resolve, 300));
             window.print();
+            if (isOperatorPrint && pageStyleTag) pageStyleTag.innerHTML = originalPageStyle;
 
             // Kembalikan ukuran normal setelah selesai print
             forcedChartWidth = null;
@@ -1376,7 +1384,7 @@
         function updatePrintOrientation(orientation) {
             const styleTag = document.getElementById('printOrientationStyle');
             if (styleTag) {
-                styleTag.innerHTML = `@media print { @page { size: A4 ${orientation}; margin: 0 !important; } }`;
+                styleTag.innerHTML = `@media print { @page { size: A4 ${orientation}; margin: 8mm; } }`;
             }
         }
 
@@ -2394,6 +2402,6 @@ function renderRekapProdukSection(tableNumber, data, tone) {
         }
 
     </script>
-    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operatorprint1211"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operatorprint1211b"></script>
 </body>
 </html>
