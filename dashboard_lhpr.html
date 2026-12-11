@@ -1239,7 +1239,10 @@
             if (mainNode) mainNode.className = 'w-full m-0 p-4 bg-white block'; 
 
             const captureAreaNode = cloneDoc.querySelector('#captureArea');
-            if (captureAreaNode) captureAreaNode.className = 'w-full m-0 p-0 bg-white block space-y-6 max-w-full';
+            const exportMode = window.activeDashboardModeForExport === 'operator' ? 'operator' : 'meeting';
+            if (captureAreaNode) captureAreaNode.className = exportMode === 'meeting' ? 'w-full m-0 p-0 bg-white block space-y-6 max-w-full' : 'hidden w-full m-0 p-0 bg-white space-y-6 max-w-full';
+            const operatorAreaNode = cloneDoc.querySelector('#operatorShareArea');
+            if (operatorAreaNode) operatorAreaNode.classList.toggle('hidden', exportMode !== 'operator');
 
             cloneDoc.querySelectorAll('.overflow-x-auto').forEach(el => {
                 el.classList.remove('overflow-x-auto');
@@ -1274,6 +1277,8 @@
         let savedHistWidthPct = ${savedHistWidthPct};
         let savedPieHeight = ${savedPieHeight};
         let savedPieWidthPct = ${savedPieWidthPct};
+        window.operatorShareExportState = ${JSON.stringify(window.getOperatorShareBackupState ? window.getOperatorShareBackupState() : null)};
+        window.activeDashboardModeForExport = ${JSON.stringify(window.activeDashboardModeForExport || 'meeting')};
             `;
             htmlContent = htmlContent.replace(/\/\*---STATE_START---\*\/[\s\S]*?\/\*---STATE_END---\*\//, `/*---STATE_START---*/\n${stateScript}\n/*---STATE_END---*/`);
 
@@ -2332,6 +2337,6 @@ function renderRekapProdukSection(tableNumber, data, tone) {
         }
 
     </script>
-    <script src="./dashboard_lhpr_operator.js"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js"></script>
 </body>
 </html>
