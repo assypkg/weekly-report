@@ -125,6 +125,18 @@
             word-break: normal;
         }
 
+        /* Palet kalem untuk tabel rekap produk QC */
+        .rekap-final-header { background-color: #64748b !important; }
+        .rekap-line-header { background-color: #668f89 !important; }
+        .rekap-final-qty { color: #475569 !important; }
+        .rekap-line-qty { color: #527a75 !important; }
+        .rekap-final-total { background-color: #f1f5f9 !important; }
+        .rekap-line-total { background-color: #eef5f3 !important; }
+        .rekap-final-sidebar { border-color: #cbd5e1 !important; }
+        .rekap-line-sidebar { border-color: #c8d9d5 !important; }
+        .rekap-final-badge { background-color: #e2e8f0 !important; color: #475569 !important; }
+        .rekap-line-badge { background-color: #dcebe7 !important; color: #527a75 !important; }
+
         .point-block-hidden { display: none !important; }
         .sidebar-transition { transition: width 0.3s ease, opacity 0.3s ease; }
     </style>
@@ -1021,20 +1033,24 @@
                 ? detailData
                 : detailData.filter(d => d.week === activeWeek);
 
-            const itemMap = {};
+            const itemMap = Object.create(null);
             filteredDetails.forEach(d => {
                 const key = `${d.kode || '-'} - ${d.nama || 'Tanpa Nama'}`;
-                const jml = parseInt(d.jumlah) || 0;
+                const jml = parseCountValue(d.jumlah);
+                const caseCount = d.cases !== undefined ? parseCountValue(d.cases) : 1;
+                const rejectType = String(d.masalah || d.detail || 'LAINNYA').trim().toUpperCase() || 'LAINNYA';
                 if (!itemMap[key]) {
                     itemMap[key] = {
                         kode: d.kode || '-',
                         nama: d.nama || 'Tanpa Nama',
                         pcs: 0,
-                        cases: 0
+                        cases: 0,
+                        rejectBreakdown: Object.create(null)
                     };
                 }
                 itemMap[key].pcs += jml;
-                itemMap[key].cases += (d.cases !== undefined ? parseCountValue(d.cases) : 1);
+                itemMap[key].cases += caseCount;
+                itemMap[key].rejectBreakdown[rejectType] = (itemMap[key].rejectBreakdown[rejectType] || 0) + caseCount;
             });
 
             const rankedItems = Object.values(itemMap).sort((a, b) =>
@@ -1046,18 +1062,28 @@
                 const pct = totalItemCases > 0
                     ? ((item.cases / totalItemCases) * 100).toFixed(1)
                     : '0.0';
+                const rejectBreakdownHtml = Object.entries(item.rejectBreakdown || {})
+                    .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], 'id'))
+                    .map(([rejectName, rejectCases]) => `
+                        <span class="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[8px] font-bold text-slate-600">${escapeHtmlText(rejectName)} · ${rejectCases}</span>
+                    `).join('');
                 return `
-                    <div class="flex items-center justify-between gap-2 rounded-lg bg-amber-50/70 px-2.5 py-1.5">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-[10px] font-extrabold text-amber-600">${index + 1}.</span>
-                                <span class="text-[10px] font-extrabold text-slate-800 truncate" title="${item.nama}">${item.nama}</span>
+                    <div class="rounded-lg bg-amber-50/70 px-2.5 py-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] font-extrabold text-amber-600">${index + 1}.</span>
+                                    <span class="text-[10px] font-extrabold text-slate-800 truncate" title="${escapeHtmlText(item.nama)}">${escapeHtmlText(item.nama)}</span>
+                                </div>
+                                <div class="pl-4 text-[9px] font-semibold text-slate-500">${escapeHtmlText(item.kode)}</div>
                             </div>
-                            <div class="pl-4 text-[9px] font-semibold text-slate-500">${item.kode}</div>
+                            <div class="text-right flex-shrink-0">
+                                <span class="text-[11px] font-extrabold text-amber-700">${item.cases} kasus</span>
+                                <span class="block text-[9px] font-semibold text-slate-500">${item.pcs.toLocaleString('id-ID')} pcs • ${pct}%</span>
+                            </div>
                         </div>
-                        <div class="text-right flex-shrink-0">
-                            <span class="text-[11px] font-extrabold text-amber-700">${item.cases} kasus</span>
-                            <span class="block text-[9px] font-semibold text-slate-500">${item.pcs.toLocaleString('id-ID')} pcs • ${pct}%</span>
+                        <div class="pl-4 pt-1 flex flex-wrap gap-1">
+                            ${rejectBreakdownHtml || '<span class="text-[8px] text-slate-400">Jenis reject belum tersedia</span>'}
                         </div>
                     </div>
                 `;
@@ -1926,8 +1952,8 @@ function renderRekapProdukSection(tableNumber, data, tone) {
   if (sidebarDiv) sidebarDiv.innerHTML = "";
 
   const config = isFinal
-    ? {name:"QC FINAL", title:"2. REKAP PRODUK QC FINAL", headerColor:"bg-rose-600", qtyText:"text-rose-700", totalBg:"bg-rose-50", sidebarBg:"border-rose-100", badgeBg:"bg-rose-100 text-rose-800"}
-    : {name:"QC LINE", title:"4. REKAP PRODUK QC LINE", headerColor:"bg-amber-600", qtyText:"text-amber-700", totalBg:"bg-amber-50", sidebarBg:"border-amber-100", badgeBg:"bg-amber-100 text-amber-800"};
+    ? {name:"QC FINAL", title:"2. REKAP PRODUK QC FINAL", headerColor:"rekap-final-header", qtyText:"rekap-final-qty", totalBg:"rekap-final-total", sidebarBg:"rekap-final-sidebar", badgeBg:"rekap-final-badge"}
+    : {name:"QC LINE", title:"4. REKAP PRODUK QC LINE", headerColor:"rekap-line-header", qtyText:"rekap-line-qty", totalBg:"rekap-line-total", sidebarBg:"rekap-line-sidebar", badgeBg:"rekap-line-badge"};
 
   const weeks = ["w1","w2","w3","w4","w5"];
   weeks.forEach(week => {
