@@ -1569,7 +1569,7 @@
                         sidebarDiv.innerHTML += `
                         <div class="bg-slate-50 p-1.5 rounded border border-emerald-100 text-xs space-y-1 shadow-sm flex items-center justify-between">
                             <span class="truncate max-w-[170px] font-medium text-slate-700">${index + 1}. ${item.masalah}</span>
-                            <button onclick="dashboardSummaryFinal.splice(${index}, 1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
+                            <button onclick="hapusBarisRingkasan(1, ${index}, ${JSON.stringify(item.masalah)});" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
                         </div>`;
                     }
                 });
@@ -1938,13 +1938,25 @@ function renderRekapProdukSection(tableNumber, data, tone) {
   if ((!data || data.length === 0) && sidebarDiv) sidebarDiv.innerHTML = '<span class="text-[10px] text-slate-400 italic">Belum ada data.</span>';
 }
 
-function renderTabel2() {
-  renderRekapProdukSection(2, dataTabel2, "rose");
-}
-
-function renderTabel4() {
-  renderRekapProdukSection(4, dataTabel4, "amber");
-}
+        function hapusBarisRingkasan(sectionNumber, index, categoryName) {
+            const normalized = String(categoryName || '').trim().toUpperCase();
+            if (sectionNumber === 1) {
+                const derived = dataTabel2.some(item => item.recordType === 'rekapProduk' && String(item.category || '').trim().toUpperCase() === normalized);
+                if (derived) {
+                    dataTabel2 = dataTabel2.filter(item => !(item.recordType === 'rekapProduk' && String(item.category || '').trim().toUpperCase() === normalized));
+                } else {
+                    dataTabel1.splice(index, 1);
+                }
+            } else {
+                const derived = dataTabel4.some(item => item.recordType === 'rekapProduk' && String(item.category || '').trim().toUpperCase() === normalized);
+                if (derived) {
+                    dataTabel4 = dataTabel4.filter(item => !(item.recordType === 'rekapProduk' && String(item.category || '').trim().toUpperCase() === normalized));
+                } else {
+                    dataTabel3.splice(index, 1);
+                }
+            }
+            renderSemuaData();
+        }
 
         // -------------- TABEL 2 (REKAP QC FINAL) ----------------
         function renderTabel2() {
@@ -2002,7 +2014,7 @@ function renderTabel4() {
                         sidebarDiv.innerHTML += `
                         <div class="bg-slate-50 p-1.5 rounded border border-blue-100 text-xs space-y-1 shadow-sm flex items-center justify-between">
                             <span class="truncate max-w-[170px] font-medium text-slate-700">${index + 1}. ${item.masalah}</span>
-                            <button onclick="dashboardSummaryLine.splice(${index}, 1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
+                            <button onclick="hapusBarisRingkasan(3, ${index}, ${JSON.stringify(item.masalah)});" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
                         </div>`;
                     }
                 });
