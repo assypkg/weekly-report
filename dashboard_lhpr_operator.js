@@ -59,6 +59,14 @@
             weeklyInputs = defaultInputs();
         }
 
+        if (window.operatorShareExportState) {
+            weeklyInputs = normalizeInputs(window.operatorShareExportState.weeklyInputs);
+            if (window.operatorShareExportState.productionCache) productionCache = window.operatorShareExportState.productionCache;
+            if (window.operatorShareExportState.activeDashboardMode) {
+                window.activeDashboardModeForExport = window.operatorShareExportState.activeDashboardMode;
+            }
+        }
+
         // Fallback untuk file HTML yang disimpan: baca nilai input yang ikut tersimpan di HTML.
         WEEKS.forEach(function (week) {
             const productionInput = document.getElementById("operatorProductionOverride_" + week);
@@ -460,6 +468,7 @@
 
     function switchMode(mode) {
         const selected = mode === "operator" ? "operator" : "meeting";
+        window.activeDashboardModeForExport = selected;
         const meeting = document.getElementById("captureArea");
         const operator = document.getElementById("operatorShareArea");
         const meetingButton = document.getElementById("btnModeMeeting");
@@ -502,12 +511,17 @@
     window.renderOperatorDashboard = renderOperatorDashboard;
     window.renderOperatorInputControls = renderInputControls;
     window.getOperatorShareBackupState = function () {
-        return { weeklyInputs: weeklyInputs, productionCache: productionCache };
+        return {
+            weeklyInputs: weeklyInputs,
+            productionCache: productionCache,
+            activeDashboardMode: window.activeDashboardModeForExport || "meeting"
+        };
     };
     window.restoreOperatorShareBackupState = function (state) {
         if (!state) return;
         weeklyInputs = normalizeInputs(state.weeklyInputs);
         if (state.productionCache) productionCache = state.productionCache;
+        if (state.activeDashboardMode) window.activeDashboardModeForExport = state.activeDashboardMode;
         persistState();
         renderInputControls();
         renderOperatorDashboard();
@@ -547,6 +561,6 @@
         renderInputControls();
         refreshProduction(false);
         renderOperatorDashboard();
-        switchMode("meeting");
+        switchMode(window.activeDashboardModeForExport || "meeting");
     });
 })();
