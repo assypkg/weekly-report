@@ -540,13 +540,13 @@
         });
 
         let aoaRekap = [
-            ['REKAP SEMENTARA REJECT ' + jenis.toUpperCase(), '', '', '', '', ''],
+            ['REKAP SEMENTARA REJECT ' + jenis.toUpperCase(), '', '', '', ''],
             [],
-            ['KODE ITEM', 'ITEM NAME', 'DETAIL REJECT SUMMARY', 'QTY REJECT', 'QTY HASIL PRODUKSI', '%']
+            ['KODE ITEM', 'ITEM NAME', 'QTY REJECT', 'QTY HASIL PRODUKSI', '%']
         ];
         
         let mergesRekap = [
-            { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }
+            { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }
         ];
 
         let startRekapDataRow = 4;
@@ -557,14 +557,8 @@
             let r = rekap[ic];
             let valProdRekap = r.qtyProduksi > 0 ? r.qtyProduksi : "";
             
-            let detailArr = [];
-            for(let det in r.details) {
-                detailArr.push(det + " (" + r.details[det] + ")");
-            }
-            let detailSummary = detailArr.join(", ");
-            
-            let pctFormulaRekap = { f: 'IFERROR(D' + currentRekapRow + '/E' + currentRekapRow + ',"")' };
-            aoaRekap.push([ic, r.name, detailSummary, r.qtyReject, valProdRekap, pctFormulaRekap]);
+            let pctFormulaRekap = { f: 'IFERROR(C' + currentRekapRow + '/D' + currentRekapRow + ',"")' };
+            aoaRekap.push([ic, r.name, r.qtyReject, valProdRekap, pctFormulaRekap]);
             
             for(let m in r.masalahs) {
                 grandTotalMasalah[m] = (grandTotalMasalah[m] || 0) + r.masalahs[m];
@@ -575,12 +569,12 @@
         let endRekapDataRow = currentRekapRow - 1;
         let grandTotalRowIdx = currentRekapRow;
         
-        let totalQtyRejectFormula = endRekapDataRow >= startRekapDataRow ? { f: 'SUM(D' + startRekapDataRow + ':D' + endRekapDataRow + ')' } : 0;
-        let totalQtyProdFormula = endRekapDataRow >= startRekapDataRow ? { f: 'SUM(E' + startRekapDataRow + ':E' + endRekapDataRow + ')' } : "";
-        let totalPctFormulaGrand = { f: 'IFERROR(D' + grandTotalRowIdx + '/E' + grandTotalRowIdx + ',"")' };
+        let totalQtyRejectFormula = endRekapDataRow >= startRekapDataRow ? { f: 'SUM(C' + startRekapDataRow + ':C' + endRekapDataRow + ')' } : 0;
+        let totalQtyProdFormula = endRekapDataRow >= startRekapDataRow ? { f: 'SUM(D' + startRekapDataRow + ':D' + endRekapDataRow + ')' } : "";
+        let totalPctFormulaGrand = { f: 'IFERROR(C' + grandTotalRowIdx + '/D' + grandTotalRowIdx + ',"")' };
         
         mergesRekap.push({ s: { r: grandTotalRowIdx - 1, c: 0 }, e: { r: grandTotalRowIdx - 1, c: 1 } });
-        aoaRekap.push(['TOTAL', '', '', totalQtyRejectFormula, totalQtyProdFormula, totalPctFormulaGrand]);
+        aoaRekap.push(['TOTAL', '', totalQtyRejectFormula, totalQtyProdFormula, totalPctFormulaGrand]);
         
         let nItems = Object.keys(rekap).length;
         
@@ -704,7 +698,7 @@
                     if (R >= 1) applyBorder = true; 
                     if (R === 1) isHeader = true;
                 } else {
-                    if (R >= t1Header && R <= t1End && C <= 5) applyBorder = true;
+                    if (R >= t1Header && R <= t1End && C <= 4) applyBorder = true;
                     if (R >= t2Header && R <= t2End && C <= 1) applyBorder = true;
                     if (R === t1Header || R === t2Header) isHeader = true;
 
@@ -754,7 +748,7 @@
                     if (!isRekap && C === 11 && R > 0) {
                         cell.z = '0.00%';
                     }
-                    if (isRekap && C === 5 && R > t1Header && R <= t1End) {
+                    if (isRekap && C === 4 && R > t1Header && R <= t1End) {
                         cell.z = '0.00%';
                     }
                 }
@@ -829,7 +823,7 @@
             ];
             
             wsRekap['!cols'] = [
-                {wch: 18}, {wch: 48}, {wch: 17}, {wch: 26}, {wch: 19}, {wch: 20}
+                {wch: 18}, {wch: 48}, {wch: 18}, {wch: 22}, {wch: 12}
             ];
 
             XLSX.utils.book_append_sheet(wb, wsData, sheetNameData);
