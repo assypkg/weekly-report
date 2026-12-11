@@ -94,6 +94,37 @@
             .point-block-hidden, .print-hide-empty { display: none !important; }
         }
 
+        /* Rekap produk QC: kunci proporsi kolom agar semua kategori sejajar */
+        .rekap-produk-table {
+            width: 100% !important;
+            min-width: 760px;
+            table-layout: fixed !important;
+            border-collapse: collapse !important;
+            border-spacing: 0 !important;
+        }
+        .rekap-produk-table th,
+        .rekap-produk-table td {
+            box-sizing: border-box;
+            border-width: 1px !important;
+            border-style: solid !important;
+            border-color: #cbd5e1 !important;
+            vertical-align: middle !important;
+        }
+        .rekap-produk-table th {
+            line-height: 1.25;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        .rekap-produk-table td {
+            line-height: 1.35;
+        }
+        .rekap-produk-table .rekap-cell-code,
+        .rekap-produk-table .rekap-cell-leader,
+        .rekap-produk-table .rekap-cell-name {
+            overflow-wrap: anywhere;
+            word-break: normal;
+        }
+
         .point-block-hidden { display: none !important; }
         .sidebar-transition { transition: width 0.3s ease, opacity 0.3s ease; }
     </style>
@@ -1832,20 +1863,26 @@ function renderGroupedRekapProduk(groups, config) {
     const products = group.products || [];
     let body = "";
     products.forEach(product => {
-      const lines = product.lines && product.lines.length ? product.lines : [{kepalaLine:"",temuanPerLineDisplay:""}];
+      const lines = product.lines && product.lines.length
+        ? product.lines
+        : [{ kepalaLine: "", temuanPerLineDisplay: "" }];
+
       lines.forEach((line, index) => {
-        body += "<tr class=\"hover:bg-slate-50\">";
+        body += '<tr class="hover:bg-slate-50">';
         if (index === 0) {
-          body += `<td rowspan="${lines.length}" class="py-2 px-2 text-[11px] border border-slate-300 font-semibold font-code-item">${escapeHtmlText(product.kode || "-")}</td>`;
-          body += `<td rowspan="${lines.length}" class="py-2 px-2 text-xs border border-slate-300 font-medium text-slate-700 min-w-[220px]">${escapeHtmlText(product.nama || "-")}</td>`;
+          body += `<td rowspan="${lines.length}" class="rekap-cell-code py-2 px-2 text-[11px] border border-slate-300 font-semibold font-code-item">${escapeHtmlText(product.kode || "-")}</td>`;
+          body += `<td rowspan="${lines.length}" class="rekap-cell-name py-2 px-2 text-xs border border-slate-300 font-medium text-slate-700">${escapeHtmlText(product.nama || "-")}</td>`;
           body += `<td rowspan="${lines.length}" class="py-2 px-2 text-center border border-slate-300 font-bold whitespace-nowrap">${escapeHtmlText(product.totalTemuanDisplay || `${parseCountValue(product.totalTemuan)} kali`)}</td>`;
         }
-        body += `<td class="py-2 px-2 text-[11px] border border-slate-300">${escapeHtmlText(line.kepalaLine || "-")}</td>`;
+        body += `<td class="rekap-cell-leader py-2 px-2 text-[11px] border border-slate-300">${escapeHtmlText(line.kepalaLine || "-")}</td>`;
         body += `<td class="py-2 px-2 text-center border border-slate-300 text-xs whitespace-nowrap">${escapeHtmlText(line.temuanPerLineDisplay || (parseCountValue(line.temuanPerLine) ? `${parseCountValue(line.temuanPerLine)} kali` : "-"))}</td>`;
-        if (index === 0) body += `<td rowspan="${lines.length}" class="py-2 px-2 text-center border border-slate-300 font-extrabold ${config.qtyText} whitespace-nowrap">${escapeHtmlText(product.rejectDisplay || `${parseCountValue(product.reject)} pcs`)}</td>`;
+        if (index === 0) {
+          body += `<td rowspan="${lines.length}" class="py-2 px-2 text-center border border-slate-300 font-extrabold ${config.qtyText} whitespace-nowrap">${escapeHtmlText(product.rejectDisplay || `${parseCountValue(product.reject)} pcs`)}</td>`;
+        }
         body += "</tr>";
       });
     });
+
     const total = getCategoryTemuanTotal(group);
     const title = group.categoryLabel || `${group.category} — ${total} KALI TEMUAN`;
     return `<section class="rounded-lg border border-slate-300 overflow-hidden">
@@ -1854,15 +1891,25 @@ function renderGroupedRekapProduk(groups, config) {
         <span class="rounded bg-white/15 px-2 py-0.5 whitespace-nowrap">${total.toLocaleString("id-ID")} kali</span>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead><tr class="${config.headerColor} text-white text-[10px] uppercase font-bold">
-            <th class="py-2 px-2 border border-white/20">Kode Item</th>
-            <th class="py-2 px-2 border border-white/20">Item Name</th>
-            <th class="py-2 px-2 border border-white/20 text-center">Total Temuan</th>
-            <th class="py-2 px-2 border border-white/20">Kepala Line</th>
-            <th class="py-2 px-2 border border-white/20 text-center">Temuan per Line</th>
-            <th class="py-2 px-2 border border-white/20 text-center">Reject</th>
-          </tr></thead>
+        <table class="rekap-produk-table w-full text-left border-collapse">
+          <colgroup>
+            <col style="width:14%">
+            <col style="width:32%">
+            <col style="width:13%">
+            <col style="width:18%">
+            <col style="width:15%">
+            <col style="width:8%">
+          </colgroup>
+          <thead>
+            <tr class="${config.headerColor} text-white text-[10px] uppercase font-bold">
+              <th class="py-2 px-2 border border-white/20">Kode Item</th>
+              <th class="py-2 px-2 border border-white/20">Item Name</th>
+              <th class="py-2 px-2 border border-white/20 text-center">Total Temuan</th>
+              <th class="py-2 px-2 border border-white/20">Kepala Line</th>
+              <th class="py-2 px-2 border border-white/20 text-center">Temuan per Line</th>
+              <th class="py-2 px-2 border border-white/20 text-center">Reject</th>
+            </tr>
+          </thead>
           <tbody class="text-xs">${body}</tbody>
         </table>
       </div>
