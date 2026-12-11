@@ -13,11 +13,11 @@
 
     function defaultInputs() {
         return {
-            w1: { productionOverride: "", rejectSorted: "" },
-            w2: { productionOverride: "", rejectSorted: "" },
-            w3: { productionOverride: "", rejectSorted: "" },
-            w4: { productionOverride: "", rejectSorted: "" },
-            w5: { productionOverride: "", rejectSorted: "" }
+            w1: { productionOverride: "", rejectPcsOverride: "", rejectSorted: "" },
+            w2: { productionOverride: "", rejectPcsOverride: "", rejectSorted: "" },
+            w3: { productionOverride: "", rejectPcsOverride: "", rejectSorted: "" },
+            w4: { productionOverride: "", rejectPcsOverride: "", rejectSorted: "" },
+            w5: { productionOverride: "", rejectPcsOverride: "", rejectSorted: "" }
         };
     }
 
@@ -30,6 +30,7 @@
             const row = source && source[week] ? source[week] : {};
             result[week] = {
                 productionOverride: row.productionOverride == null ? "" : String(row.productionOverride),
+                rejectPcsOverride: row.rejectPcsOverride == null ? "" : String(row.rejectPcsOverride),
                 rejectSorted: row.rejectSorted == null ? "" : String(row.rejectSorted)
             };
         });
@@ -225,7 +226,7 @@
             return sum + getCategoryTemuanTotal(group);
         }, 0) + legacy.length;
 
-        const pcs = groups.reduce(function (sum, group) {
+        const autoPcs = groups.reduce(function (sum, group) {
             return sum + (group.products || []).reduce(function (sub, product) {
                 return sub + parseCountValue(product.reject);
             }, 0);
@@ -233,7 +234,9 @@
             return sum + parseCountValue(item.jumlah);
         }, 0);
 
-        const input = weeklyInputs[week] || { productionOverride: "", rejectSorted: "" };
+        const input = weeklyInputs[week] || { productionOverride: "", rejectPcsOverride: "", rejectSorted: "" };
+        const hasPcsOverride = String(input.rejectPcsOverride).trim() !== "";
+        const pcs = hasPcsOverride ? parseCountValue(input.rejectPcsOverride) : autoPcs;
         const hasOverride = String(input.productionOverride).trim() !== "";
         const cached = productionCache && productionCache.weekTotals && productionCache.weekTotals[week];
         const hasAuto = !!cached && Number(cached.jobCount) > 0;
@@ -250,6 +253,8 @@
             productionSource: hasOverride ? "Manual" : (hasAuto ? "Performance" : "Belum tersedia"),
             cases: cases,
             pcs: pcs,
+            autoPcs: autoPcs,
+            hasPcsOverride: hasPcsOverride,
             sorted: sorted,
             hasSorted: hasSorted,
             remaining: sorted === null ? null : Math.max(0, pcs - sorted),
@@ -281,17 +286,22 @@
             const autoText = cached && Number(cached.jobCount) > 0
                 ? Number(cached.actualQty || 0).toLocaleString("id-ID") + " pcs dari Performance"
                 : "Belum tersedia dari Performance";
+            const autoRejectPcs = getStats(week).autoPcs;
 
             html += '<div class="rounded-lg border border-slate-200 p-2 space-y-1.5">' +
                 '<div class="flex items-center justify-between"><span class="text-[10px] font-extrabold text-slate-700">' + week.toUpperCase() + '</span>' +
                 '<span class="text-[9px] text-slate-400">' + autoText + '</span></div>' +
                 '<div class="grid grid-cols-2 gap-2">' +
-                '<label class="text-[9px] text-slate-500">Override Produksi (pcs)' +
+                '<label class="col-span-2 text-[9px] text-slate-500">Override Produksi (pcs)' +
                 '<input id="operatorProductionOverride_' + week + '" type="number" min="0" step="1" value="' + escapeHtmlText(value.productionOverride) +
                 '" onchange="updateOperatorWeeklyInput(\'' + week + '\',\'productionOverride\',this.value)" placeholder="Otomatis" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
+                '<label class="text-[9px] text-slate-500">Reject QC Final (pcs)' +
+                '<input id="operatorRejectPcsOverride_' + week + '" type="number" min="0" step="1" value="' + escapeHtmlText(value.rejectPcsOverride) +
+                '" onchange="updateOperatorWeeklyInput(\'' + week + '\',\'rejectPcsOverride\',this.value)" placeholder="Otomatis: ' + autoRejectPcs + '" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
                 '<label class="text-[9px] text-slate-500">Reject Disortir (pcs)' +
                 '<input id="operatorRejectSorted_' + week + '" type="number" min="0" step="1" value="' + escapeHtmlText(value.rejectSorted) +
                 '" onchange="updateOperatorWeeklyInput(\'' + week + '\',\'rejectSorted\',this.value)" placeholder="Belum diinput" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
+                '<div class="col-span-2 text-[8px] leading-relaxed text-slate-400">Kosongkan untuk memakai total otomatis dari rekap QC Final: ' + autoRejectPcs.toLocaleString("id-ID") + ' pcs.</div>' +
                 '</div></div>';
         });
         container.innerHTML = html;
@@ -302,7 +312,7 @@
 
     function updateWeeklyInput(week, key, value) {
         if (WEEKS.indexOf(week) < 0) return;
-        if (key !== "productionOverride" && key !== "rejectSorted") return;
+        if (key !== "productionOverride" && key !== "rejectPcsOverride" && key !== "rejectSorted") return;
         weeklyInputs = normalizeInputs(weeklyInputs);
         weeklyInputs[week][key] = String(value == null ? "" : value);
         persistState();
@@ -333,6 +343,7 @@
         const sortedStats = selectedStats.filter(function (item) { return item.hasSorted; });
         const sortedTotal = sortedStats.reduce(function (sum, item) { return sum + item.sorted; }, 0);
         const fmt = function (value) { return Number(value || 0).toLocaleString("id-ID"); };
+        const totalRejectPcs = selectedStats.reduce(function (sum, item) { return sum + item.pcs; }, 0);
         const meetingKpis = document.getElementById("kpiBlockFinal");
         let meetingKpiHtml = meetingKpis ? meetingKpis.innerHTML : "";
         if (meetingKpiHtml) {
@@ -340,6 +351,10 @@
             kpiTemp.innerHTML = meetingKpiHtml;
             const kpiCards = kpiTemp.querySelectorAll(".kpi-card-item");
             if (kpiCards.length >= 3) kpiCards[2].classList.add("operator-kpi-critical");
+            const totalRejectPcsSpan = kpiCards.length ? kpiCards[0].querySelector("span.text-2xl") : null;
+            if (totalRejectPcsSpan) {
+                totalRejectPcsSpan.innerHTML = fmt(totalRejectPcs) + ' <span class="text-xs font-semibold text-slate-500">pcs</span>';
+            }
             meetingKpiHtml = kpiTemp.innerHTML;
         }
         const extraKpis =
@@ -480,6 +495,7 @@
             itemNode.innerHTML = itemHtml;
         }
 
+        if (typeof window.drawOperatorFinalRejectChart === "function") window.drawOperatorFinalRejectChart();
         if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();
     }
 
@@ -521,7 +537,7 @@
     };
     window.refreshOperatorProductionCache = function (showAlert) { refreshProduction(!!showAlert); };
     window.updateOperatorWeeklyInput = function (week, key, value) {
-        if (WEEKS.indexOf(week) < 0 || (key !== "productionOverride" && key !== "rejectSorted")) return;
+        if (WEEKS.indexOf(week) < 0 || (key !== "productionOverride" && key !== "rejectPcsOverride" && key !== "rejectSorted")) return;
         weeklyInputs[week][key] = String(value == null ? "" : value);
         persistState();
         renderOperatorDashboard();
