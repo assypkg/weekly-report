@@ -486,6 +486,7 @@
     function switchMode(mode) {
         const selected = mode === "operator" ? "operator" : "meeting";
         window.activeDashboardModeForExport = selected;
+        if (document.body && document.body.classList) document.body.classList.toggle("operator-share-print", selected === "operator");
         const meeting = document.getElementById("captureArea");
         const operator = document.getElementById("operatorShareArea");
         const meetingButton = document.getElementById("btnModeMeeting");
