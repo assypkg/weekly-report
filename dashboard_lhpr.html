@@ -421,9 +421,9 @@
                                     <option value="w5">Target: Week 5 (Opt)</option>
                                 </select>
                             </div>
-                            <textarea id="inputPasteExcel2" rows="2" placeholder="Paste Excel (Tgl, JO, Kode, Nama, Ka.Line, Detail, Masalah, Jumlah)..." onkeydown="checkEnterPaste(event, 2)" class="w-full bg-white border border-slate-300 rounded p-1.5 text-slate-800 text-xs font-mono"></textarea>
+                            <textarea id="inputPasteExcel2" rows="2" placeholder="Paste rekap Excel QC Final (Kode Item, Item Name, Total Temuan, Kepala Line, Temuan per Line, Reject)..." onkeydown="checkEnterPaste(event, 2)" class="w-full bg-white border border-slate-300 rounded p-1.5 text-slate-800 text-xs font-mono"></textarea>
                             <button onclick="prosesPasteExcel2()" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-medium py-1 rounded text-xs flex items-center justify-center space-x-1">
-                                <i data-lucide="file-spreadsheet" class="w-3 h-3"></i><span>Proses Excel Tabel 2</span>
+                                <i data-lucide="file-spreadsheet" class="w-3 h-3"></i><span>Proses Rekap QC Final</span>
                             </button>
                         </div>
 
@@ -558,9 +558,9 @@
                                     <option value="w5">Target: Week 5 (Opt)</option>
                                 </select>
                             </div>
-                            <textarea id="inputPasteExcel4" rows="2" placeholder="Paste Excel (Tgl, JO, Kode, Nama, Ka.Line, Detail, Masalah, Jumlah)..." onkeydown="checkEnterPaste(event, 4)" class="w-full bg-white border border-slate-300 rounded p-1.5 text-slate-800 text-xs font-mono"></textarea>
+                            <textarea id="inputPasteExcel4" rows="2" placeholder="Paste rekap Excel QC Line (salin langsung dari Excel)..." onkeydown="checkEnterPaste(event, 4)" class="w-full bg-white border border-slate-300 rounded p-1.5 text-slate-800 text-xs font-mono"></textarea>
                             <button onclick="prosesPasteExcel4()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-medium py-1 rounded text-xs flex items-center justify-center space-x-1">
-                                <i data-lucide="file-spreadsheet" class="w-3 h-3"></i><span>Proses Excel Tabel 4</span>
+                                <i data-lucide="file-spreadsheet" class="w-3 h-3"></i><span>Proses Rekap QC Line</span>
                             </button>
                         </div>
 
@@ -755,8 +755,8 @@
 
         function redrawAllChartsOnly() {
             if (!window.googleChartsLoaded) return;
-            drawCombinedColumnChart(dataTabel1, 'containerHistogram', visibleWeeks1, 'DATA REJECT QC FINAL');
-            drawCombinedColumnChart(dataTabel3, 'containerHistogramLine', visibleWeeks3, 'DATA REJECT QC LINE');
+            drawCombinedColumnChart(getDashboardSummaryData(dataTabel1, dataTabel2), 'containerHistogram', visibleWeeks1, 'DATA REJECT QC FINAL');
+            drawCombinedColumnChart(getDashboardSummaryData(dataTabel3, dataTabel4), 'containerHistogramLine', visibleWeeks3, 'DATA REJECT QC LINE');
             ['w1', 'w2', 'w3', 'w4', 'w5'].forEach(w => {
                 if (visibleTableWeeks2[w]) {
                     const weekData2 = dataTabel2.filter(item => item.week === w);
@@ -874,8 +874,10 @@
             }
             container.style.display = 'grid';
 
-            const summaryData = isFinal ? dataTabel1 : dataTabel3;
-            const detailData = isFinal ? dataTabel2 : dataTabel4;
+            const rawSummaryData = isFinal ? dataTabel1 : dataTabel3;
+            const rawDetailData = isFinal ? dataTabel2 : dataTabel4;
+            const summaryData = getDashboardSummaryData(rawSummaryData, rawDetailData);
+            const detailData = flattenRekapProdukRows(rawDetailData);
             const focusMode = document.getElementById('selectKpiFocusWeek')?.value || 'auto';
             const topProblemLimit = Math.min(3, Math.max(1, parseInt(document.getElementById('selectTopProblemLimit')?.value, 10) || 3));
             const topItemLimit = Math.min(3, Math.max(1, parseInt(document.getElementById('selectTopItemLimit')?.value, 10) || 3));
@@ -1001,7 +1003,7 @@
                     };
                 }
                 itemMap[key].pcs += jml;
-                itemMap[key].cases += 1;
+                itemMap[key].cases += (d.cases !== undefined ? parseCountValue(d.cases) : 1);
             });
 
             const rankedItems = Object.values(itemMap).sort((a, b) =>
@@ -1411,9 +1413,15 @@
 
             let groupedData = {};
             weekData.forEach(item => {
-                let masalah = (item.masalah || 'LAINNYA').toUpperCase();
-                if (!groupedData[masalah]) groupedData[masalah] = 0;
-                groupedData[masalah] += 1;
+                if (item && item.recordType === 'rekapProduk') {
+                    const masalah = (item.category || 'LAINNYA').toUpperCase();
+                    if (!groupedData[masalah]) groupedData[masalah] = 0;
+                    groupedData[masalah] += getCategoryTemuanTotal(item);
+                } else {
+                    const masalah = (item.masalah || 'LAINNYA').toUpperCase();
+                    if (!groupedData[masalah]) groupedData[masalah] = 0;
+                    groupedData[masalah] += 1;
+                }
             });
 
             const dataArray = [['Masalah', 'Jumlah Case']];
@@ -1513,6 +1521,7 @@
 
         // -------------- TABEL 1 (QC FINAL) ----------------
         function renderTabel1() {
+            const dashboardSummaryFinal = getDashboardSummaryData(dataTabel1, dataTabel2);
             const thead = document.getElementById('theadRekap');
             const tbody = document.getElementById('tbodyRekap');
             const sidebarDiv = document.getElementById('sidebarPreviewTabel1');
@@ -1531,12 +1540,12 @@
             headerHtml += `<th class="py-2.5 px-3 text-center font-bold border border-slate-300">Total</th></tr>`;
             thead.innerHTML = headerHtml;
 
-            if (dataTabel1.length === 0) {
+            if (dashboardSummaryFinal.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-400 italic text-xs">Belum ada data. Silakan paste dari Excel atau gunakan Input Manual.</td></tr>';
                 if(sidebarDiv) sidebarDiv.innerHTML = '<span class="text-[10px] text-slate-400 italic">Belum ada data.</span>';
             } else {
                 let sumW = { w1: 0, w2: 0, w3: 0, w4: 0, w5: 0, total: 0 };
-                dataTabel1.forEach((item, index) => {
+                dashboardSummaryFinal.forEach((item, index) => {
                     let total = 0;
                     if (visibleWeeks1.w1) { total += (item.w1 || 0); sumW.w1 += (item.w1 || 0); }
                     if (visibleWeeks1.w2) { total += (item.w2 || 0); sumW.w2 += (item.w2 || 0); }
@@ -1560,7 +1569,7 @@
                         sidebarDiv.innerHTML += `
                         <div class="bg-slate-50 p-1.5 rounded border border-emerald-100 text-xs space-y-1 shadow-sm flex items-center justify-between">
                             <span class="truncate max-w-[170px] font-medium text-slate-700">${index + 1}. ${item.masalah}</span>
-                            <button onclick="dataTabel1.splice(${index}, 1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
+                            <button onclick="dashboardSummaryFinal.splice(${index}, 1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
                         </div>`;
                     }
                 });
@@ -1575,104 +1584,377 @@
                 totalRowHtml += `<td class="py-2 px-2 text-center border border-slate-300 text-emerald-800 bg-emerald-200">${sumW.total}</td></tr>`;
                 tbody.innerHTML += totalRowHtml;
             }
-            drawCombinedColumnChart(dataTabel1, 'containerHistogram', visibleWeeks1, 'DATA REJECT QC FINAL');
+            drawCombinedColumnChart(dashboardSummaryFinal, 'containerHistogram', visibleWeeks1, 'DATA REJECT QC FINAL');
         }
+
+function parseCountValue(value) {
+  const digits = String(value ?? "").replace(/[^\d-]/g, "");
+  const parsed = parseInt(digits, 10);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function escapeHtmlText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+}
+
+function getCategoryTemuanTotal(group) {
+  const stated = parseCountValue(group?.categoryTotal);
+  if (stated > 0) return stated;
+  return (group?.products || []).reduce((sum, product) => sum + (parseCountValue(product.totalTemuan) || 0), 0);
+}
+
+function parseRekapProdukPaste(pasteData, targetWeek, sourceType) {
+  const rows = String(pasteData || "").replace(/\r/g, "").split("\n").map(row => row.split("\t"));
+  let headerMap = null;
+  let currentCategory = null;
+  let currentProduct = null;
+  const groups = [];
+
+  const normal = value => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const findColumn = (headers, aliases) => headers.findIndex(cell => aliases.some(alias => normal(cell).includes(alias)));
+  const looksLikeHeader = cols => {
+    const joined = cols.map(normal).join("|");
+    return joined.includes("KODEITEM") &&
+      (joined.includes("ITEMNAME") || joined.includes("NAMAPRODUK")) &&
+      (joined.includes("TOTALTEMUAN") || joined.includes("JUMLAHTEMUAN")) &&
+      (joined.includes("KEPALALINE") || joined.includes("KALINE") || joined.includes("NAMALINE")) &&
+      joined.includes("REJECT");
+  };
+  const categoryMatch = value => {
+    const match = String(value || "").trim().match(/^(.+?)\s*[—–-]\s*([\d.,]+)\s*KALI\s*TEMUAN\s*$/i);
+    if (!match) return null;
+    return { name: match[1].trim(), total: parseCountValue(match[2]), label: String(value).trim() };
+  };
+
+  for (const cols of rows) {
+    const first = String(cols[0] || "").trim();
+    if (!cols.some(cell => String(cell || "").trim())) continue;
+
+    const category = categoryMatch(first);
+    if (category && cols.slice(1).every(cell => !String(cell || "").trim())) {
+      currentCategory = {
+        recordType: "rekapProduk",
+        sourceType,
+        week: targetWeek,
+        category: category.name,
+        categoryLabel: category.label,
+        categoryTotal: category.total,
+        products: []
+      };
+      groups.push(currentCategory);
+      currentProduct = null;
+      continue;
+    }
+
+    if (looksLikeHeader(cols)) {
+      headerMap = {
+        kode: findColumn(cols, ["KODEITEM"]),
+        nama: findColumn(cols, ["ITEMNAME", "NAMAPRODUK"]),
+        total: findColumn(cols, ["TOTALTEMUAN", "JUMLAHTEMUAN"]),
+        leader: findColumn(cols, ["KEPALALINE", "KALINE", "NAMALINE"]),
+        perLine: findColumn(cols, ["TEMUANPERLINE", "JUMLAHTEMUANPERLINE", "KASUSPERLINE"]),
+        reject: findColumn(cols, ["REJECT"])
+      };
+      currentProduct = null;
+      continue;
+    }
+    if (!headerMap) continue;
+
+    const valueAt = index => index >= 0 ? String(cols[index] || "").trim() : "";
+    const kode = valueAt(headerMap.kode);
+    const nama = valueAt(headerMap.nama);
+    const totalDisplay = valueAt(headerMap.total);
+    const leader = valueAt(headerMap.leader);
+    const perLineDisplay = valueAt(headerMap.perLine);
+    const rejectDisplay = valueAt(headerMap.reject);
+
+    if (!currentCategory) {
+      currentCategory = {
+        recordType: "rekapProduk",
+        sourceType,
+        week: targetWeek,
+        category: "LAINNYA",
+        categoryLabel: "LAINNYA",
+        categoryTotal: 0,
+        products: []
+      };
+      groups.push(currentCategory);
+    }
+
+    const continuation = !!currentProduct &&
+      !kode && !nama &&
+      (leader || perLineDisplay || totalDisplay || rejectDisplay);
+
+    if (continuation) {
+      if (leader || perLineDisplay) {
+        currentProduct.lines.push({
+          kepalaLine: leader,
+          temuanPerLine: parseCountValue(perLineDisplay),
+          temuanPerLineDisplay: perLineDisplay
+        });
+      }
+      continue;
+    }
+
+    if (!kode && !nama) continue;
+
+    currentProduct = {
+      kode: kode || (currentProduct ? currentProduct.kode : ""),
+      nama: nama || (currentProduct ? currentProduct.nama : ""),
+      totalTemuan: parseCountValue(totalDisplay),
+      totalTemuanDisplay: totalDisplay,
+      reject: parseCountValue(rejectDisplay),
+      rejectDisplay,
+      lines: []
+    };
+
+    if (leader || perLineDisplay) {
+      currentProduct.lines.push({
+        kepalaLine: leader,
+        temuanPerLine: parseCountValue(perLineDisplay),
+        temuanPerLineDisplay: perLineDisplay
+      });
+    }
+    currentCategory.products.push(currentProduct);
+  }
+
+  const validGroups = groups.filter(group => group.products.length > 0);
+  return validGroups.length ? validGroups : null;
+}
+
+function parseRekapProdukQcFinal(pasteData, targetWeek) {
+  return parseRekapProdukPaste(pasteData, targetWeek, "qc-final");
+}
+
+function parseRekapProdukQcLine(pasteData, targetWeek) {
+  return parseRekapProdukPaste(pasteData, targetWeek, "qc-line");
+}
+
+function flattenRekapProdukRows(data) {
+  const rows = [];
+  (data || []).forEach(item => {
+    if (item && item.recordType === "rekapProduk") {
+      (item.products || []).forEach(product => rows.push({
+        week: item.week,
+        masalah: item.category,
+        kode: product.kode,
+        nama: product.nama,
+        jumlah: parseCountValue(product.reject),
+        cases: parseCountValue(product.totalTemuan),
+        recordType: "rekapProduk"
+      }));
+    } else {
+      rows.push(item);
+    }
+  });
+  return rows;
+}
+
+function getDashboardSummaryData(baseSummary, productData) {
+  const groups = (productData || []).filter(item => item && item.recordType === "rekapProduk");
+  if (!groups.length) return baseSummary || [];
+
+  const weeksWithGroupedData = new Set(groups.map(group => group.week));
+  const rows = (baseSummary || []).map(item => {
+    const copy = {...item};
+    weeksWithGroupedData.forEach(week => { copy[week] = 0; });
+    return copy;
+  });
+  const byCategory = new Map(rows.map(row => [String(row.masalah || "").trim().toUpperCase(), row]));
+
+  groups.forEach(group => {
+    const key = String(group.category || "LAINNYA").trim().toUpperCase();
+    let target = byCategory.get(key);
+    if (!target) {
+      target = {masalah: group.category || "LAINNYA", w1:0, w2:0, w3:0, w4:0, w5:0};
+      rows.push(target);
+      byCategory.set(key, target);
+    }
+    target[group.week] = (parseCountValue(target[group.week]) || 0) + getCategoryTemuanTotal(group);
+  });
+  return rows;
+}
+
+function renderLegacyRekapProdukRows(rows, week, config) {
+  if (!rows.length) return "";
+  const grouped = {};
+  rows.forEach(item => {
+    const key = String(item.masalah || "LAINNYA").toUpperCase();
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(item);
+  });
+  let rowHtml = "";
+  let index = 1;
+  let totalPcs = 0;
+  for (const category in grouped) {
+    rowHtml += `<tr class="bg-slate-800 text-white font-bold"><td colspan="8" class="py-1.5 px-4 text-xs uppercase tracking-wider">${escapeHtmlText(category)}</td></tr>`;
+    grouped[category].forEach(item => {
+      const qty = parseCountValue(item.jumlah);
+      totalPcs += qty;
+      rowHtml += `<tr class="hover:bg-slate-50">
+        <td class="py-2 px-2 text-center text-slate-500 border border-slate-300 font-bold">${index++}</td>
+        <td class="py-2 px-2 text-xs border border-slate-300 text-center whitespace-nowrap">${escapeHtmlText(item.tgl || "-")}</td>
+        <td class="py-2 px-2 text-xs border border-slate-300 font-semibold text-center whitespace-nowrap">${escapeHtmlText(item.jo || "-")}</td>
+        <td class="py-2 px-2 text-[11px] border border-slate-300 font-code-item font-semibold break-words max-w-[110px]">${escapeHtmlText(item.kode || "-")}</td>
+        <td class="py-2 px-2 font-medium text-slate-700 border border-slate-300 break-words max-w-[180px]">${escapeHtmlText(item.nama || "-")}</td>
+        <td class="py-2 px-2 text-[11px] text-slate-600 border border-slate-300 text-center">${escapeHtmlText(item.kaLine || "-")}</td>
+        <td class="py-2 px-2 text-[11px] text-slate-600 border border-slate-300 break-words max-w-[180px]">${escapeHtmlText(item.detail || "-")}</td>
+        <td class="py-2 px-2 text-center border border-slate-300 font-bold ${config.qtyText}">${qty.toLocaleString("id-ID")}</td>
+      </tr>`;
+    });
+  }
+  return `<div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse border border-slate-300">
+      <thead><tr class="${config.headerColor} text-white text-[10px] sm:text-xs uppercase font-semibold">
+        <th class="py-2 px-2 w-10 text-center border border-slate-300">No</th>
+        <th class="py-2 px-2 text-center border border-slate-300">Tgl Laporan</th>
+        <th class="py-2 px-2 text-center border border-slate-300">JO#</th>
+        <th class="py-2 px-2 border border-slate-300">Kode Item</th>
+        <th class="py-2 px-2 border border-slate-300 w-[22%]">Item Name</th>
+        <th class="py-2 px-2 border border-slate-300 text-center">Ka. Line</th>
+        <th class="py-2 px-2 border border-slate-300 w-[22%]">Detail Reject</th>
+        <th class="py-2 px-2 text-center border border-slate-300">Jumlah</th>
+      </tr></thead>
+      <tbody class="text-xs">${rowHtml}
+        <tr class="${config.totalBg} font-bold text-slate-800">
+          <td colspan="7" class="py-2 px-4 text-right border border-slate-300 uppercase tracking-wide text-xs">TOTAL KESELURUHAN (${week.toUpperCase()})</td>
+          <td class="py-2 px-2 text-center border border-slate-300 font-extrabold ${config.qtyText}">${totalPcs.toLocaleString("id-ID")}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function renderGroupedRekapProduk(groups, config) {
+  return groups.map(group => {
+    const products = group.products || [];
+    let body = "";
+    products.forEach(product => {
+      const lines = product.lines && product.lines.length ? product.lines : [{kepalaLine:"",temuanPerLineDisplay:""}];
+      lines.forEach((line, index) => {
+        body += "<tr class=\"hover:bg-slate-50\">";
+        if (index === 0) {
+          body += `<td rowspan="${lines.length}" class="py-2 px-2 text-[11px] border border-slate-300 font-semibold font-code-item">${escapeHtmlText(product.kode || "-")}</td>`;
+          body += `<td rowspan="${lines.length}" class="py-2 px-2 text-xs border border-slate-300 font-medium text-slate-700 min-w-[220px]">${escapeHtmlText(product.nama || "-")}</td>`;
+          body += `<td rowspan="${lines.length}" class="py-2 px-2 text-center border border-slate-300 font-bold whitespace-nowrap">${escapeHtmlText(product.totalTemuanDisplay || `${parseCountValue(product.totalTemuan)} kali`)}</td>`;
+        }
+        body += `<td class="py-2 px-2 text-[11px] border border-slate-300">${escapeHtmlText(line.kepalaLine || "-")}</td>`;
+        body += `<td class="py-2 px-2 text-center border border-slate-300 text-xs whitespace-nowrap">${escapeHtmlText(line.temuanPerLineDisplay || (parseCountValue(line.temuanPerLine) ? `${parseCountValue(line.temuanPerLine)} kali` : "-"))}</td>`;
+        if (index === 0) body += `<td rowspan="${lines.length}" class="py-2 px-2 text-center border border-slate-300 font-extrabold ${config.qtyText} whitespace-nowrap">${escapeHtmlText(product.rejectDisplay || `${parseCountValue(product.reject)} pcs`)}</td>`;
+        body += "</tr>";
+      });
+    });
+    const total = getCategoryTemuanTotal(group);
+    const title = group.categoryLabel || `${group.category} — ${total} KALI TEMUAN`;
+    return `<section class="rounded-lg border border-slate-300 overflow-hidden">
+      <div class="${config.headerColor} text-white px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold uppercase">
+        <span>${escapeHtmlText(title)}</span>
+        <span class="rounded bg-white/15 px-2 py-0.5 whitespace-nowrap">${total.toLocaleString("id-ID")} kali</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead><tr class="${config.headerColor} text-white text-[10px] uppercase font-bold">
+            <th class="py-2 px-2 border border-white/20">Kode Item</th>
+            <th class="py-2 px-2 border border-white/20">Item Name</th>
+            <th class="py-2 px-2 border border-white/20 text-center">Total Temuan</th>
+            <th class="py-2 px-2 border border-white/20">Kepala Line</th>
+            <th class="py-2 px-2 border border-white/20 text-center">Temuan per Line</th>
+            <th class="py-2 px-2 border border-white/20 text-center">Reject</th>
+          </tr></thead>
+          <tbody class="text-xs">${body}</tbody>
+        </table>
+      </div>
+    </section>`;
+  }).join("");
+}
+
+function renderRekapProdukSection(tableNumber, data, tone) {
+  const isFinal = tableNumber === 2;
+  const container = document.getElementById(`containerTables${tableNumber}`);
+  const sidebarDiv = document.getElementById(`sidebarPreviewTabel${tableNumber}`);
+  if (!container) return;
+  container.innerHTML = "";
+  if (sidebarDiv) sidebarDiv.innerHTML = "";
+
+  const config = isFinal
+    ? {name:"QC FINAL", title:"2. REKAP PRODUK QC FINAL", headerColor:"bg-rose-600", qtyText:"text-rose-700", totalBg:"bg-rose-50", sidebarBg:"border-rose-100", badgeBg:"bg-rose-100 text-rose-800"}
+    : {name:"QC LINE", title:"4. REKAP PRODUK QC LINE", headerColor:"bg-amber-600", qtyText:"text-amber-700", totalBg:"bg-amber-50", sidebarBg:"border-amber-100", badgeBg:"bg-amber-100 text-amber-800"};
+
+  const weeks = ["w1","w2","w3","w4","w5"];
+  weeks.forEach(week => {
+    const visible = isFinal ? visibleTableWeeks2[week] : visibleTableWeeks4[week];
+    if (!visible) return;
+    const weekData = (data || []).filter(item => item.week === week);
+    if (hideEmptyWeeks && weekData.length === 0) return;
+
+    const recapGroups = weekData.filter(item => item.recordType === "rekapProduk");
+    const legacyRows = weekData.filter(item => item.recordType !== "rekapProduk");
+    const cases = recapGroups.reduce((sum, group) => sum + getCategoryTemuanTotal(group), 0) + legacyRows.length;
+    const pcs = recapGroups.reduce((sum, group) =>
+      sum + (group.products || []).reduce((productSum, product) => productSum + parseCountValue(product.reject), 0), 0)
+      + legacyRows.reduce((sum, item) => sum + parseCountValue(item.jumlah), 0);
+
+    let contentHtml = "";
+    if (recapGroups.length) contentHtml += renderGroupedRekapProduk(recapGroups, config);
+    if (legacyRows.length) contentHtml += renderLegacyRekapProdukRows(legacyRows, week, config);
+    if (!weekData.length) {
+      contentHtml = `<div class="py-5 text-center text-slate-400 italic text-xs">Belum ada data untuk ${week.toUpperCase()}.</div>`;
+    }
+
+    const chartDivId = `pieChart${tableNumber}_${week}`;
+    container.innerHTML += `<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden space-y-3">
+      <div class="${config.headerColor} text-white font-semibold px-4 py-2.5 flex items-center justify-between gap-2 text-sm print-avoid-break">
+        <span class="uppercase tracking-wider font-bold">${config.title} (${week.toUpperCase()})</span>
+        <span class="text-xs bg-white text-slate-800 px-2.5 py-0.5 rounded-full font-extrabold shadow-sm">${cases.toLocaleString("id-ID")} Kasus | ${pcs.toLocaleString("id-ID")} Pcs</span>
+      </div>
+      <div class="px-3 pb-2 space-y-3">${contentHtml}</div>
+      <div class="chart-full-width bg-slate-50 border-t border-slate-200 p-3 flex items-center justify-center w-full print-avoid-break" id="${chartDivId}"></div>
+    </div>`;
+    setTimeout(() => {
+      drawWeekPieChart(week, weekData, chartDivId, `Persentase Masalah Reject ${config.name} - ${week.toUpperCase()}`);
+    }, 60);
+  });
+
+  (data || []).forEach((item, index) => {
+    if (!sidebarDiv) return;
+    if (item.recordType === "rekapProduk") {
+      const productCount = (item.products || []).length;
+      sidebarDiv.innerHTML += `<div class="bg-slate-50 p-1.5 rounded border ${config.sidebarBg} text-xs flex items-center justify-between gap-2 shadow-sm">
+        <div class="min-w-0"><span class="block text-[10px] font-bold ${config.badgeBg} px-1 py-0.5 rounded uppercase w-fit">${escapeHtmlText(item.week)}</span>
+        <span class="block truncate max-w-[175px] font-semibold text-slate-700">${escapeHtmlText(item.categoryLabel || item.category)}</span>
+        <span class="text-[9px] text-slate-500">${productCount} item • ${getCategoryTemuanTotal(item)} kasus</span></div>
+        <button onclick="dataTabel${tableNumber}.splice(${index},1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
+      </div>`;
+    } else {
+      sidebarDiv.innerHTML += `<div class="bg-slate-50 p-1.5 rounded border ${config.sidebarBg} text-xs flex items-center justify-between gap-2 shadow-sm">
+        <span class="text-[10px] ${config.badgeBg} px-1 py-0.5 rounded font-bold uppercase">${escapeHtmlText(item.week || "-")}</span>
+        <span class="truncate max-w-[130px] font-code-item text-slate-700">${escapeHtmlText(item.kode || "-")}</span>
+        <button onclick="dataTabel${tableNumber}.splice(${index},1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
+      </div>`;
+    }
+  });
+  if ((!data || data.length === 0) && sidebarDiv) sidebarDiv.innerHTML = '<span class="text-[10px] text-slate-400 italic">Belum ada data.</span>';
+}
+
+function renderTabel2() {
+  renderRekapProdukSection(2, dataTabel2, "rose");
+}
+
+function renderTabel4() {
+  renderRekapProdukSection(4, dataTabel4, "amber");
+}
 
         // -------------- TABEL 2 (REKAP QC FINAL) ----------------
         function renderTabel2() {
-            const container = document.getElementById('containerTables2');
-            const sidebarDiv = document.getElementById('sidebarPreviewTabel2');
-            container.innerHTML = ''; 
-            if(sidebarDiv) sidebarDiv.innerHTML = '';
-            
-            const weeks = ['w1', 'w2', 'w3', 'w4', 'w5'];
-            weeks.forEach(w => {
-                if (!visibleTableWeeks2[w]) return;
-                const weekData = dataTabel2.filter(item => item.week === w);
-                
-                if (hideEmptyWeeks && weekData.length === 0) return;
-
-                let rowsHtml = ''; let totalJumlah = 0;
-                if (weekData.length === 0) {
-                    rowsHtml = `<tr><td colspan="8" class="py-3 px-4 text-center text-slate-400 italic text-xs">Belum ada data untuk ${w.toUpperCase()}.</td></tr>`;
-                } else {
-                    let grouped = {};
-                    weekData.forEach(item => {
-                        let m = (item.masalah || 'LAINNYA').toUpperCase();
-                        if (!grouped[m]) grouped[m] = [];
-                        grouped[m].push(item);
-                    });
-                    let globalIdx = 1;
-                    for (let masalah in grouped) {
-                        rowsHtml += `<tr class="bg-slate-800 text-white font-bold"><td colspan="8" class="py-1.5 px-4 text-xs uppercase tracking-wider">${masalah}</td></tr>`;
-                        grouped[masalah].forEach(item => {
-                            totalJumlah += (item.jumlah || 0);
-                            rowsHtml += `<tr class="hover:bg-slate-50">
-                                <td class="py-2 px-2 text-center text-slate-500 border border-slate-300 font-bold">${globalIdx++}</td>
-                                <td class="py-2 px-2 text-xs border border-slate-300 text-center whitespace-nowrap">${item.tgl || '-'}</td>
-                                <td class="py-2 px-2 text-xs border border-slate-300 font-semibold text-center whitespace-nowrap">${item.jo || '-'}</td>
-                                <td class="py-2 px-2 text-[11px] border border-slate-300 font-code-item font-semibold break-words max-w-[110px]">${item.kode}</td>
-                                <td class="py-2 px-2 font-medium text-slate-700 border border-slate-300 break-words max-w-[180px]">${item.nama}</td>
-                                <td class="py-2 px-2 text-[11px] text-slate-600 border border-slate-300 text-center">${item.kaLine || '-'}</td>
-                                <td class="py-2 px-2 text-[11px] text-slate-600 border border-slate-300 break-words max-w-[180px]">${item.detail || '-'}</td>
-                                <td class="py-2 px-2 text-center border border-slate-300 font-bold text-rose-600">${item.jumlah.toLocaleString('id-ID')}</td>
-                            </tr>`;
-                        });
-                    }
-                    rowsHtml += `<tr class="bg-rose-50 font-bold text-slate-800">
-                        <td colspan="7" class="py-2 px-4 text-right border border-slate-300 uppercase tracking-wide text-xs">TOTAL KESELURUHAN (${w.toUpperCase()})</td>
-                        <td class="py-2 px-2 text-center border border-slate-300 font-extrabold text-rose-700">${totalJumlah.toLocaleString('id-ID')}</td>
-                    </tr>`;
-                }
-
-                const chartDivId = `pieChart2_${w}`;
-                const emptyClass = weekData.length === 0 ? 'print-hide-empty' : '';
-                container.innerHTML += `
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden space-y-2 ${emptyClass}">
-                        <div class="bg-rose-600 text-white font-semibold px-4 py-2.5 flex items-center justify-between text-sm print-avoid-break">
-                            <div class="flex items-center">
-                                <i data-lucide="alert-triangle" class="w-4 h-4 mr-2.5 flex-shrink-0"></i>
-                                <span class="uppercase tracking-wider font-bold">2. REKAP REJECT QC FINAL - HASIL PRODUKSI (${w.toUpperCase()})</span>
-                            </div>
-                            <span class="text-xs bg-white text-rose-700 px-2.5 py-0.5 rounded-full font-extrabold shadow-sm">${weekData.length} Kasus | ${totalJumlah.toLocaleString('id-ID')} Pcs</span>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse border border-slate-300">
-                                <thead>
-                                    <tr class="bg-rose-600 text-white text-[10px] sm:text-xs uppercase font-semibold">
-                                        <th class="py-2 px-2 w-10 text-center border border-slate-300">No</th>
-                                        <th class="py-2 px-2 text-center border border-slate-300">Tgl Laporan</th>
-                                        <th class="py-2 px-2 text-center border border-slate-300">JO#</th>
-                                        <th class="py-2 px-2 border border-slate-300">Kode Item</th>
-                                        <th class="py-2 px-2 border border-slate-300 w-[22%]">Item Name</th>
-                                        <th class="py-2 px-2 border border-slate-300 text-center">Ka. Line</th>
-                                        <th class="py-2 px-2 border border-slate-300 w-[22%]">Detail Reject</th>
-                                        <th class="py-2 px-2 text-center border border-slate-300">Jumlah</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="text-xs">${rowsHtml}</tbody>
-                            </table>
-                        </div>
-                        <div class="chart-full-width bg-slate-50 border-t border-slate-200 p-3 flex items-center justify-center w-full print-avoid-break" id="${chartDivId}"></div>
-                    </div>`;
-                setTimeout(() => { drawWeekPieChart(w, weekData, chartDivId, `Persentase Masalah Reject QC Final - ${w.toUpperCase()}`); }, 60);
-            });
-
-            dataTabel2.forEach((item, index) => {
-                if(sidebarDiv) {
-                    sidebarDiv.innerHTML += `
-                    <div class="bg-slate-50 p-1.5 rounded border border-rose-100 text-xs space-y-1 shadow-sm flex items-center justify-between">
-                        <span class="text-[10px] bg-rose-100 text-rose-800 px-1 py-0.5 rounded font-bold uppercase">${item.week}</span>
-                        <span class="truncate max-w-[130px] font-code-item text-slate-700">${item.kode}</span>
-                        <button onclick="dataTabel2.splice(${index}, 1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
-                    </div>`;
-                }
-            });
-            if (dataTabel2.length === 0 && sidebarDiv) sidebarDiv.innerHTML = '<span class="text-[10px] text-slate-400 italic">Belum ada data.</span>';
+            renderRekapProdukSection(2, dataTabel2, 'rose');
         }
+
 
         // -------------- TABEL 3 (QC LINE) ----------------
         function renderTabel3() {
+            const dashboardSummaryLine = getDashboardSummaryData(dataTabel3, dataTabel4);
             const thead = document.getElementById('theadRekapLine');
             const tbody = document.getElementById('tbodyRekapLine');
             const sidebarDiv = document.getElementById('sidebarPreviewTabel3');
@@ -1691,12 +1973,12 @@
             headerHtml += `<th class="py-2.5 px-3 text-center font-bold border border-slate-300">Total</th></tr>`;
             thead.innerHTML = headerHtml;
 
-            if (dataTabel3.length === 0) {
+            if (dashboardSummaryLine.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-400 italic text-xs">Belum ada data. Silakan paste dari Excel atau gunakan Input Manual.</td></tr>';
                 if(sidebarDiv) sidebarDiv.innerHTML = '<span class="text-[10px] text-slate-400 italic">Belum ada data.</span>';
             } else {
                 let sumW = { w1: 0, w2: 0, w3: 0, w4: 0, w5: 0, total: 0 };
-                dataTabel3.forEach((item, index) => {
+                dashboardSummaryLine.forEach((item, index) => {
                     let total = 0;
                     if (visibleWeeks3.w1) { total += (item.w1 || 0); sumW.w1 += (item.w1 || 0); }
                     if (visibleWeeks3.w2) { total += (item.w2 || 0); sumW.w2 += (item.w2 || 0); }
@@ -1720,7 +2002,7 @@
                         sidebarDiv.innerHTML += `
                         <div class="bg-slate-50 p-1.5 rounded border border-blue-100 text-xs space-y-1 shadow-sm flex items-center justify-between">
                             <span class="truncate max-w-[170px] font-medium text-slate-700">${index + 1}. ${item.masalah}</span>
-                            <button onclick="dataTabel3.splice(${index}, 1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
+                            <button onclick="dashboardSummaryLine.splice(${index}, 1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
                         </div>`;
                     }
                 });
@@ -1735,101 +2017,14 @@
                 totalRowHtml += `<td class="py-2 px-2 text-center border border-slate-300 text-blue-800 bg-blue-200">${sumW.total}</td></tr>`;
                 tbody.innerHTML += totalRowHtml;
             }
-            drawCombinedColumnChart(dataTabel3, 'containerHistogramLine', visibleWeeks3, 'DATA REJECT QC LINE');
+            drawCombinedColumnChart(dashboardSummaryLine, 'containerHistogramLine', visibleWeeks3, 'DATA REJECT QC LINE');
         }
 
         // -------------- TABEL 4 (REKAP QC LINE) ----------------
         function renderTabel4() {
-            const container = document.getElementById('containerTables4');
-            const sidebarDiv = document.getElementById('sidebarPreviewTabel4');
-            container.innerHTML = ''; 
-            if(sidebarDiv) sidebarDiv.innerHTML = '';
-
-            const weeks = ['w1', 'w2', 'w3', 'w4', 'w5'];
-            weeks.forEach(w => {
-                if (!visibleTableWeeks4[w]) return;
-                const weekData = dataTabel4.filter(item => item.week === w);
-                
-                if (hideEmptyWeeks && weekData.length === 0) return;
-
-                let rowsHtml = ''; let totalJumlah = 0;
-                if (weekData.length === 0) {
-                    rowsHtml = `<tr><td colspan="8" class="py-3 px-4 text-center text-slate-400 italic text-xs">Belum ada data untuk ${w.toUpperCase()}.</td></tr>`;
-                } else {
-                    let grouped = {};
-                    weekData.forEach(item => {
-                        let m = (item.masalah || 'LAINNYA').toUpperCase();
-                        if (!grouped[m]) grouped[m] = [];
-                        grouped[m].push(item);
-                    });
-                    let globalIdx = 1;
-                    for (let masalah in grouped) {
-                        rowsHtml += `<tr class="bg-slate-800 text-white font-bold"><td colspan="8" class="py-1.5 px-4 text-xs uppercase tracking-wider">${masalah}</td></tr>`;
-                        grouped[masalah].forEach(item => {
-                            totalJumlah += (item.jumlah || 0);
-                            rowsHtml += `<tr class="hover:bg-slate-50">
-                                <td class="py-2 px-2 text-center text-slate-500 border border-slate-300 font-bold">${globalIdx++}</td>
-                                <td class="py-2 px-2 text-xs border border-slate-300 text-center whitespace-nowrap">${item.tgl || '-'}</td>
-                                <td class="py-2 px-2 text-xs border border-slate-300 font-semibold text-center whitespace-nowrap">${item.jo || '-'}</td>
-                                <td class="py-2 px-2 text-[11px] border border-slate-300 font-code-item font-semibold break-words max-w-[110px]">${item.kode}</td>
-                                <td class="py-2 px-2 font-medium text-slate-700 border border-slate-300 break-words max-w-[180px]">${item.nama}</td>
-                                <td class="py-2 px-2 text-[11px] text-slate-600 border border-slate-300 text-center">${item.kaLine || '-'}</td>
-                                <td class="py-2 px-2 text-[11px] text-slate-600 border border-slate-300 break-words max-w-[180px]">${item.detail || '-'}</td>
-                                <td class="py-2 px-2 text-center border border-slate-300 font-bold text-amber-600">${item.jumlah.toLocaleString('id-ID')}</td>
-                            </tr>`;
-                        });
-                    }
-                    rowsHtml += `<tr class="bg-amber-50 font-bold text-slate-800">
-                        <td colspan="7" class="py-2 px-4 text-right border border-slate-300 uppercase tracking-wide text-xs">TOTAL KESELURUHAN (${w.toUpperCase()})</td>
-                        <td class="py-2 px-2 text-center border border-slate-300 font-extrabold text-amber-700">${totalJumlah.toLocaleString('id-ID')}</td>
-                    </tr>`;
-                }
-
-                const chartDivId = `pieChart4_${w}`;
-                const emptyClass = weekData.length === 0 ? 'print-hide-empty' : '';
-                container.innerHTML += `
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden space-y-2 ${emptyClass}">
-                        <div class="bg-amber-600 text-white font-semibold px-4 py-2.5 flex items-center justify-between text-sm print-avoid-break">
-                            <div class="flex items-center">
-                                <i data-lucide="alert-triangle" class="w-4 h-4 mr-2.5 flex-shrink-0"></i>
-                                <span class="uppercase tracking-wider font-bold">4. REKAP REJECT QC LINE - HASIL PRODUKSI (${w.toUpperCase()})</span>
-                            </div>
-                            <span class="text-xs bg-white text-amber-700 px-2.5 py-0.5 rounded-full font-extrabold shadow-sm">${weekData.length} Kasus | ${totalJumlah.toLocaleString('id-ID')} Pcs</span>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse border border-slate-300">
-                                <thead>
-                                    <tr class="bg-amber-600 text-white text-[10px] sm:text-xs uppercase font-semibold">
-                                        <th class="py-2 px-2 w-10 text-center border border-slate-300">No</th>
-                                        <th class="py-2 px-2 text-center border border-slate-300">Tgl Laporan</th>
-                                        <th class="py-2 px-2 text-center border border-slate-300">JO#</th>
-                                        <th class="py-2 px-2 border border-slate-300">Kode Item</th>
-                                        <th class="py-2 px-2 border border-slate-300 w-[22%]">Item Name</th>
-                                        <th class="py-2 px-2 border border-slate-300 text-center">Ka. Line</th>
-                                        <th class="py-2 px-2 border border-slate-300 w-[22%]">Detail Reject</th>
-                                        <th class="py-2 px-2 text-center border border-slate-300">Jumlah</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="text-xs">${rowsHtml}</tbody>
-                            </table>
-                        </div>
-                        <div class="chart-full-width bg-slate-50 border-t border-slate-200 p-3 flex items-center justify-center w-full print-avoid-break" id="${chartDivId}"></div>
-                    </div>`;
-                setTimeout(() => { drawWeekPieChart(w, weekData, chartDivId, `Persentase Masalah Reject QC Line - ${w.toUpperCase()}`); }, 60);
-            });
-
-            dataTabel4.forEach((item, index) => {
-                if(sidebarDiv) {
-                    sidebarDiv.innerHTML += `
-                    <div class="bg-slate-50 p-1.5 rounded border border-amber-100 text-xs space-y-1 shadow-sm flex items-center justify-between">
-                        <span class="text-[10px] bg-amber-100 text-amber-800 px-1 py-0.5 rounded font-bold uppercase">${item.week}</span>
-                        <span class="truncate max-w-[130px] font-code-item text-slate-700">${item.kode}</span>
-                        <button onclick="dataTabel4.splice(${index}, 1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
-                    </div>`;
-                }
-            });
-            if (dataTabel4.length === 0 && sidebarDiv) sidebarDiv.innerHTML = '<span class="text-[10px] text-slate-400 italic">Belum ada data.</span>';
+            renderRekapProdukSection(4, dataTabel4, 'amber');
         }
+
 
         // FUNGSI INPUT PASTE EXCEL
         function prosesPasteExcel1() {
@@ -1855,19 +2050,43 @@
             const pasteData = document.getElementById('inputPasteExcel2').value.trim();
             const targetWeek = document.getElementById('targetWeekSelect2').value;
             if (!pasteData) return alert('Kotak paste masih kosong.');
-            const rows = pasteData.split(/\r?\n/); let count = 0;
+
+            const groupedData = parseRekapProdukQcFinal(pasteData, targetWeek);
+            if (groupedData && groupedData.length) {
+                dataTabel2 = dataTabel2.filter(item => item.week !== targetWeek);
+                dataTabel2.push(...groupedData);
+                document.getElementById('inputPasteExcel2').value = '';
+                renderSemuaData();
+                return;
+            }
+
+            const rows = pasteData.split(/\r?\n/);
+            let count = 0;
             rows.forEach(row => {
-                if (!row.trim()) return; const cols = row.split('\t');
+                if (!row.trim()) return;
+                const cols = row.split('\t');
                 if (cols.length >= 8) {
-                    if (cols[0].toUpperCase().includes('TGL') || cols[2].toUpperCase().includes('KODE')) return;
-                    const tgl = cols[0].trim(); const jo = cols[1].trim(); const kode = cols[2].trim(); const nama = cols[3].trim();
-                    const kaLine = cols[4].trim(); const detail = cols[5].trim(); const masalah = cols[6].trim() || 'LAINNYA';
-                    const jumlah = parseInt((cols[7] || '0').replace(/\./g, '').replace(/,/g, '')) || 0;
+                    if ((cols[0] || '').toUpperCase().includes('TGL') || (cols[2] || '').toUpperCase().includes('KODE')) return;
+                    const tgl = (cols[0] || '').trim();
+                    const jo = (cols[1] || '').trim();
+                    const kode = (cols[2] || '').trim();
+                    const nama = (cols[3] || '').trim();
+                    const kaLine = (cols[4] || '').trim();
+                    const detail = (cols[5] || '').trim();
+                    const masalah = (cols[6] || '').trim() || 'LAINNYA';
+                    const jumlah = parseCountValue(cols[7]);
                     if (kode && nama) { dataTabel2.push({ tgl, jo, kode, nama, kaLine, detail, masalah, jumlah, week: targetWeek }); count++; }
                 }
             });
-            if (count > 0) { document.getElementById('inputPasteExcel2').value = ''; renderSemuaData(); } else alert('Format data Excel memerlukan 8 kolom (Tgl, JO, Kode, Nama, Ka.Line, Detail, Masalah, Jumlah).');
+            if (count > 0) {
+                document.getElementById('inputPasteExcel2').value = '';
+                renderSemuaData();
+            } else {
+                alert('Format QC Final belum dikenali. Pastikan header Excel mencakup Kode Item, Item Name, Total Temuan, Kepala Line, Temuan per Line, dan Reject.');
+            }
         }
+
+
 
         function prosesPasteExcel3() {
             const pasteData = document.getElementById('inputPasteExcel3').value.trim();
@@ -1892,19 +2111,43 @@
             const pasteData = document.getElementById('inputPasteExcel4').value.trim();
             const targetWeek = document.getElementById('targetWeekSelect4').value;
             if (!pasteData) return alert('Kotak paste masih kosong.');
-            const rows = pasteData.split(/\r?\n/); let count = 0;
+
+            const groupedData = parseRekapProdukQcLine(pasteData, targetWeek);
+            if (groupedData && groupedData.length) {
+                dataTabel4 = dataTabel4.filter(item => item.week !== targetWeek);
+                dataTabel4.push(...groupedData);
+                document.getElementById('inputPasteExcel4').value = '';
+                renderSemuaData();
+                return;
+            }
+
+            const rows = pasteData.split(/\r?\n/);
+            let count = 0;
             rows.forEach(row => {
-                if (!row.trim()) return; const cols = row.split('\t');
+                if (!row.trim()) return;
+                const cols = row.split('\t');
                 if (cols.length >= 8) {
-                    if (cols[0].toUpperCase().includes('TGL') || cols[2].toUpperCase().includes('KODE')) return;
-                    const tgl = cols[0].trim(); const jo = cols[1].trim(); const kode = cols[2].trim(); const nama = cols[3].trim();
-                    const kaLine = cols[4].trim(); const detail = cols[5].trim(); const masalah = cols[6].trim() || 'LAINNYA';
-                    const jumlah = parseInt((cols[7] || '0').replace(/\./g, '').replace(/,/g, '')) || 0;
+                    if ((cols[0] || '').toUpperCase().includes('TGL') || (cols[2] || '').toUpperCase().includes('KODE')) return;
+                    const tgl = (cols[0] || '').trim();
+                    const jo = (cols[1] || '').trim();
+                    const kode = (cols[2] || '').trim();
+                    const nama = (cols[3] || '').trim();
+                    const kaLine = (cols[4] || '').trim();
+                    const detail = (cols[5] || '').trim();
+                    const masalah = (cols[6] || '').trim() || 'LAINNYA';
+                    const jumlah = parseCountValue(cols[7]);
                     if (kode && nama) { dataTabel4.push({ tgl, jo, kode, nama, kaLine, detail, masalah, jumlah, week: targetWeek }); count++; }
                 }
             });
-            if (count > 0) { document.getElementById('inputPasteExcel4').value = ''; renderSemuaData(); } else alert('Format data Excel memerlukan 8 kolom (Tgl, JO, Kode, Nama, Ka.Line, Detail, Masalah, Jumlah).');
+            if (count > 0) {
+                document.getElementById('inputPasteExcel4').value = '';
+                renderSemuaData();
+            } else {
+                alert('Format QC Line belum dikenali. Pastikan header Excel mencakup Kode Item, Item Name, Total Temuan, Kepala Line, Temuan per Line, dan Reject.');
+            }
         }
+
+
 
         // FUNGSI TAMBAH DATA MANUAL
         function tambahDataManual() {
