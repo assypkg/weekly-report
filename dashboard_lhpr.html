@@ -374,6 +374,15 @@
                     </div>
                 </div>
 
+                <div class="rounded-xl border border-indigo-200 overflow-hidden shadow-sm bg-white">
+                    <button onclick="toggleFolder('folderOperatorShare')" class="w-full p-3 bg-indigo-50 hover:bg-indigo-100 font-semibold text-xs text-indigo-950 flex items-center justify-between transition-colors"><span class="flex items-center space-x-2"><i data-lucide="users" class="w-4 h-4 text-indigo-700"></i><span>Data Operator: Produksi & Sortir</span></span><i data-lucide="chevron-down" id="chev_folderOperatorShare" class="w-4 h-4 transition-transform duration-200 transform"></i></button>
+                    <div id="folderOperatorShare" class="hidden p-3 bg-white border-t border-indigo-100 space-y-3">
+                        <div class="text-[10px] leading-relaxed text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-2">Produksi aktual dibaca otomatis dari Performance Assembly sesuai Plant dan periode. Isi <b>Override Produksi</b> hanya bila perlu koreksi. Isi <b>Reject Disortir</b> berdasarkan jumlah sortir aktual (pcs).</div>
+                        <div class="flex items-center justify-between gap-2"><span class="text-[10px] font-bold text-indigo-900">INPUT DATA MINGGUAN</span><button type="button" onclick="refreshOperatorProductionCache(true)" class="text-[10px] font-bold text-indigo-700 underline">Ambil Data Performance</button></div>
+                        <div id="operatorWeeklyInputsPanel" class="space-y-2"></div><div id="operatorInputStatus" class="text-[9px] text-slate-500 leading-relaxed">Produksi akan dibaca dari Performance Assembly.</div>
+                    </div>
+                </div>
+
                 <!-- FOLDER 4: TABEL 1 -->
                 <div class="rounded-xl border border-emerald-300 overflow-hidden shadow-sm bg-white">
                     <button onclick="toggleFolder('folderTabel1')" class="w-full p-3 bg-emerald-600 hover:bg-emerald-500 font-semibold text-xs text-white flex items-center justify-between transition-colors">
@@ -654,6 +663,13 @@
         <!-- MAIN CONTENT / PANEL KANAN -->
         <main id="mainContent" class="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-200 transition-all duration-300">
             
+            <div id="dashboardModeSwitcher" class="print:hidden w-full max-w-[1400px] mx-auto mb-4 bg-white rounded-xl border border-slate-200 shadow-sm p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div><div class="text-xs font-extrabold text-slate-800">PILIHAN TAMPILAN LHPR</div><div id="dashboardModeHint" class="text-[10px] text-slate-500 mt-0.5">Mode Meeting: analisis lengkap untuk evaluasi manajemen dan QC.</div></div>
+                <div class="flex gap-2">
+                    <button id="btnModeMeeting" type="button" onclick="switchDashboardMode('meeting')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-white shadow-sm"><i data-lucide="presentation" class="w-3.5 h-3.5 inline mr-1"></i> Data untuk Meeting</button>
+                    <button id="btnModeOperator" type="button" onclick="switchDashboardMode('operator')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-indigo-50"><i data-lucide="users" class="w-3.5 h-3.5 inline mr-1"></i> Share ke Operator</button>
+                </div>
+            </div>
             <div id="captureArea" class="w-full bg-slate-200 rounded-xl shadow-sm border border-slate-300 p-4 md:p-6 space-y-6 pb-8 transition-all duration-300 mx-auto max-w-[1400px]">
                 
                 <!-- POINT 1: QC FINAL -->
@@ -775,6 +791,27 @@
                 </div>
 
             </div>
+            <div id="operatorShareArea" class="hidden w-full max-w-[1400px] mx-auto bg-slate-100 rounded-xl border border-slate-200 p-3 sm:p-5 md:p-6 space-y-5">
+                <header class="rounded-2xl overflow-hidden shadow-md text-white" style="background:linear-gradient(115deg,#000C6F 0%,#243B91 55%,#475569 100%);">
+                    <div class="px-5 py-5 sm:px-7 sm:py-6 flex items-center justify-between gap-3">
+                        <div class="min-w-0"><p class="text-[10px] sm:text-xs uppercase tracking-[.18em] text-indigo-100 font-bold">Quality Awareness • QC Final</p><h1 id="operatorPlantName" class="text-xl sm:text-2xl font-extrabold mt-1">ASSEMBLY PLANT ALPHA</h1><p class="text-xs sm:text-sm text-indigo-100 mt-1">HASIL PRODUKSI & TEMUAN REJECT QC FINAL</p><div class="flex flex-wrap gap-2 mt-3"><span id="operatorWeekBadge" class="bg-white text-[#000C6F] px-3 py-1 rounded-full text-[10px] font-extrabold">WEEK 1</span><span id="operatorPeriodBadge" class="bg-white/15 border border-white/20 px-3 py-1 rounded-full text-[10px] font-bold">PERIODE</span></div></div>
+                        <div class="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center"><i data-lucide="shield-check" class="w-7 h-7 sm:w-8 sm:h-8"></i></div>
+                    </div>
+                </header>
+                <section class="space-y-2"><div class="flex items-center justify-between gap-2"><div><h2 class="text-sm font-extrabold text-slate-800">RINGKASAN KUALITAS</h2><p class="text-[10px] text-slate-500">Mengikuti minggu fokus KPI yang dipilih pada panel samping.</p></div><span class="text-[9px] font-bold px-2 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-100">UNTUK OPERATOR</span></div><div id="operatorKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3"></div></section>
+                <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-slate-100"><div><h2 class="text-sm font-extrabold text-slate-800">HASIL PRODUKSI & REJECT PER WEEK</h2><p class="text-[10px] text-slate-500">Produksi aktual diambil dari Performance Assembly. Temuan dan reject diambil dari rekap QC Final.</p></div><span id="operatorProductionSource" class="text-[9px] font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">Sumber produksi: belum diperiksa</span></div>
+                    <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-xs border-collapse"><thead class="bg-slate-800 text-white"><tr><th class="text-left px-3 py-2.5">Minggu</th><th class="text-right px-3 py-2.5">Total Produksi</th><th class="text-right px-3 py-2.5">Reject QC Final (Kasus)</th><th class="text-right px-3 py-2.5">Reject QC Final (Pcs)</th><th class="text-right px-3 py-2.5">Sudah Disortir (Pcs)</th><th class="text-right px-3 py-2.5">Belum Disortir (Pcs)</th><th class="text-right px-3 py-2.5">Reject Rate</th></tr></thead><tbody id="operatorWeeklyTable" class="divide-y divide-slate-200"></tbody><tfoot id="operatorWeeklyTableFoot" class="bg-slate-100 font-extrabold text-slate-800"></tfoot></table></div>
+                </section>
+                <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2"><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-lg bg-indigo-50 text-[#000C6F] flex items-center justify-center"><i data-lucide="alert-circle" class="w-4 h-4"></i></div><div><h2 class="text-xs font-extrabold text-slate-800">PESAN KUALITAS</h2><p class="text-[9px] text-slate-500">Mencegah reject lolos dari proses assembly</p></div></div>
+                        <div class="rounded-lg p-3 border border-indigo-100 bg-indigo-50/70"><p class="text-xs sm:text-sm font-extrabold text-[#000C6F]">PRODUK YANG DITERUSKAN KE PROSES BERIKUTNYA HARUS SESUAI STANDAR.</p><p class="text-[11px] leading-relaxed text-slate-700 mt-2">Data QC Final masih menunjukkan adanya produk reject setelah proses assembly. Pemeriksaan di proses sebelumnya perlu lebih teliti. Pastikan setiap produk diperiksa sebelum diteruskan ke proses berikutnya.</p></div>
+                        <div class="space-y-2 text-[11px] text-slate-700"><div class="flex gap-2"><span class="font-extrabold text-[#000C6F]">01.</span><span>Periksa kebersihan produk dan pastikan tidak ada benda asing atau kotoran.</span></div><div class="flex gap-2"><span class="font-extrabold text-[#000C6F]">02.</span><span>Pastikan setiap komponen terpasang tepat, rapat, dan tidak miring.</span></div><div class="flex gap-2"><span class="font-extrabold text-[#000C6F]">03.</span><span>Perhatikan hasil lem, press, dan kondisi visual sebelum produk diteruskan.</span></div><div class="flex gap-2"><span class="font-extrabold text-[#000C6F]">04.</span><span>Pisahkan produk NG. Jangan mencampur produk NG dengan produk OK.</span></div></div>
+                    </div>
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3"><div><h2 class="text-xs font-extrabold text-slate-800">FOKUS PERBAIKAN MINGGU INI</h2><p class="text-[9px] text-slate-500">Diambil dari temuan QC Final pada minggu fokus KPI.</p></div><div id="operatorFocusProblems" class="space-y-2"></div><div id="operatorFocusItems" class="space-y-2"></div></div>
+                </section>
+                <footer class="rounded-xl bg-slate-800 text-white px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"><p class="text-[11px] font-bold">KUALITAS ADALAH TANGGUNG JAWAB BERSAMA.</p><p class="text-[9px] text-slate-300">Kerjakan sesuai SOP • Periksa sebelum lanjut • Pisahkan produk NG</p></footer>
+            </div>
         </main>
     </div>
 
@@ -864,13 +901,15 @@
         // FUNGSI CETAK PDF DENGAN RENDER ULANG GRAFIK LEBAR PENUH A4
         async function persiapanPrint() {
             const sidebar = document.getElementById('sidebarPanel');
-            const captureArea = document.getElementById('captureArea');
+            const captureArea = window.getActiveDashboardArea ? window.getActiveDashboardArea() : document.getElementById('captureArea');
+            const modeSwitcher = document.getElementById('dashboardModeSwitcher');
             const orientation = document.getElementById('selectPrintOrientation')?.value || 'landscape';
+            if (!captureArea) return;
             
             const wasSidebarVisible = sidebar && !sidebar.classList.contains('w-0');
-            if (wasSidebarVisible && sidebar) {
-                sidebar.style.display = 'none';
-            }
+            const wasModeSwitcherVisible = modeSwitcher && modeSwitcher.style.display !== 'none';
+            if (wasSidebarVisible && sidebar) sidebar.style.display = 'none';
+            if (modeSwitcher) modeSwitcher.style.display = 'none';
 
             const origWidth = captureArea.style.width;
             const origMaxWidth = captureArea.style.maxWidth;
@@ -881,7 +920,7 @@
             captureArea.style.maxWidth = targetPrintWidth + 'px';
             forcedChartWidth = targetPrintWidth - 48;
 
-            redrawAllChartsOnly();
+            if (!window.activeDashboardModeForExport || window.activeDashboardModeForExport === 'meeting') redrawAllChartsOnly();
 
             // Beri waktu 300ms agar SVG selesai digambar secara penuh sebelum dialog PDF muncul
             await new Promise(resolve => setTimeout(resolve, 300));
@@ -891,10 +930,9 @@
             forcedChartWidth = null;
             captureArea.style.width = origWidth;
             captureArea.style.maxWidth = origMaxWidth;
-            if (wasSidebarVisible && sidebar) {
-                sidebar.style.display = '';
-            }
-            setTimeout(() => redrawAllChartsOnly(), 200);
+            if (wasSidebarVisible && sidebar) sidebar.style.display = '';
+            if (wasModeSwitcherVisible && modeSwitcher) modeSwitcher.style.display = '';
+            if (!window.activeDashboardModeForExport || window.activeDashboardModeForExport === 'meeting') setTimeout(() => redrawAllChartsOnly(), 200);
         }
 
         function toggleHideEmptyWeeks(isChecked) {
@@ -1295,8 +1333,9 @@
         }
 
         async function downloadGambar() {
-            const targetArea = document.getElementById('captureArea');
+            const targetArea = window.getActiveDashboardArea ? window.getActiveDashboardArea() : document.getElementById('captureArea');
             const btn = document.getElementById('btnDownloadImg');
+            if (!targetArea) return;
             const originalBtnHTML = btn.innerHTML;
             
             btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Memproses...</span>`;
@@ -1307,7 +1346,8 @@
             const dateStr = dateObj.toISOString().split('T')[0];
             let plantName = document.getElementById('inputPlantName').value.trim().replace(/[^a-zA-Z0-9]/g, '_').toUpperCase();
             if(!plantName) plantName = "PLANT";
-            const fileName = `LHPR_${plantName}_${dateStr}.png`;
+            const modeLabel = window.activeDashboardModeForExport === 'operator' ? 'OPERATOR' : 'MEETING';
+            const fileName = `LHPR_${modeLabel}_${plantName}_${dateStr}.png`;
 
             try {
                 const originalWidth = targetArea.style.width;
@@ -1315,7 +1355,7 @@
                 targetArea.style.width = '1100px';
                 targetArea.style.maxWidth = '1100px';
                 forcedChartWidth = 1040;
-                redrawAllChartsOnly();
+                if (window.activeDashboardModeForExport !== 'operator') redrawAllChartsOnly();
 
                 await new Promise(r => setTimeout(r, 350));
                 const canvas = await html2canvas(targetArea, { scale: 2.5, useCORS: true, backgroundColor: '#f8fafc', logging: false });
@@ -1323,7 +1363,7 @@
                 forcedChartWidth = null;
                 targetArea.style.width = originalWidth;
                 targetArea.style.maxWidth = originalMaxWidth;
-                redrawAllChartsOnly();
+                if (window.activeDashboardModeForExport !== 'operator') redrawAllChartsOnly();
 
                 const link = document.createElement('a');
                 link.download = fileName;
@@ -1346,7 +1386,8 @@
                 plantName: document.getElementById('inputPlantName').value,
                 weekText: document.getElementById('inputWeekText').value,
                 periodeText: document.getElementById('inputPeriodeText').value,
-                dataTabel1, dataTabel2, dataTabel3, dataTabel4
+                dataTabel1, dataTabel2, dataTabel3, dataTabel4,
+                operatorShare: window.getOperatorShareBackupState ? window.getOperatorShareBackupState() : null
             };
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
             const dlAnchorElem = document.createElement('a');
@@ -1364,6 +1405,7 @@
                     if (parsed.weekText) { document.getElementById('inputWeekText').value = parsed.weekText; updateWeek(parsed.weekText); }
                     if (parsed.periodeText) { document.getElementById('inputPeriodeText').value = parsed.periodeText; updatePeriode(parsed.periodeText); }
                     dataTabel1 = parsed.dataTabel1 || []; dataTabel2 = parsed.dataTabel2 || []; dataTabel3 = parsed.dataTabel3 || []; dataTabel4 = parsed.dataTabel4 || [];
+                    if (parsed.operatorShare && window.restoreOperatorShareBackupState) window.restoreOperatorShareBackupState(parsed.operatorShare);
                     renderSemuaData();
                     alert("Data berhasil dipulihkan!");
                 } catch (err) { alert("Format file JSON tidak valid."); }
@@ -2290,5 +2332,6 @@ function renderRekapProdukSection(tableNumber, data, tone) {
         }
 
     </script>
+    <script src="./dashboard_lhpr_operator.js"></script>
 </body>
 </html>
