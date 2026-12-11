@@ -1065,7 +1065,7 @@
                 const rejectBreakdownHtml = Object.entries(item.rejectBreakdown || {})
                     .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], 'id'))
                     .map(([rejectName, rejectCases]) => `
-                        <span class="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[8px] font-bold text-slate-600">${escapeHtmlText(rejectName)} · ${rejectCases}</span>
+                        <span class="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[8px] font-bold text-slate-600">${escapeHtmlText(rejectName)} · ${rejectCases} kasus</span>
                     `).join('');
                 return `
                     <div class="rounded-lg bg-amber-50/70 px-2.5 py-1.5">
