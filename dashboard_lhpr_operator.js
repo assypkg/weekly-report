@@ -96,28 +96,37 @@
 
         const year = Number(yearMatch[1]);
         const daysInMonth = new Date(year, month, 0).getDate();
+        const rangeMatch = source.match(/\b(\d{1,2})\s*[-–—]\s*(\d{1,2})\b/);
+        const requestedStart = rangeMatch ? Math.max(1, Math.min(daysInMonth, Number(rangeMatch[1]))) : 1;
+        const requestedEnd = rangeMatch ? Math.max(requestedStart, Math.min(daysInMonth, Number(rangeMatch[2]))) : daysInMonth;
         const pad = function (n) { return String(n).padStart(2, "0"); };
         const weeks = [];
         let startDay = 1;
         let number = 1;
 
         // Sama dengan Performance Assembly: Week 1 dimulai tanggal 1,
-        // lalu periode berlanjut Kamis–Rabu.
+        // lalu periode berlanjut Kamis–Rabu. Pembacaan dibatasi ke
+        // rentang tanggal yang tertulis pada header LHPR.
         while (startDay <= daysInMonth && number <= 5) {
             let endDay = startDay;
             while (endDay < daysInMonth) {
                 if (new Date(year, month - 1, endDay).getDay() === 3) break;
                 endDay++;
             }
-            weeks.push({
-                key: "w" + number,
-                startDate: year + "-" + pad(month) + "-" + pad(startDay),
-                endDate: year + "-" + pad(month) + "-" + pad(endDay)
-            });
+            const clampedStart = Math.max(startDay, requestedStart);
+            const clampedEnd = Math.min(endDay, requestedEnd);
+            if (clampedStart <= clampedEnd) {
+                weeks.push({
+                    key: "w" + number,
+                    startDate: year + "-" + pad(month) + "-" + pad(clampedStart),
+                    endDate: year + "-" + pad(month) + "-" + pad(clampedEnd)
+                });
+            }
             startDay = endDay + 1;
             number++;
         }
-        return { year: year, month: month, key: year + "-" + pad(month), weeks: weeks };
+        const periodKey = year + "-" + pad(month) + "-" + pad(requestedStart) + "-" + pad(requestedEnd);
+        return { year: year, month: month, key: periodKey, weeks: weeks };
     }
 
     function refreshProduction(showAlert) {
