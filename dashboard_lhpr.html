@@ -26,7 +26,7 @@
         @media print {
             @page {
                 size: A4 landscape;
-                margin: 8mm;
+                margin: 0;
             }
         }
     </style>
@@ -91,6 +91,64 @@
             }
 
             thead { display: table-header-group !important; }
+            /* Mode Share ke Operator: gunakan seluruh area kertas tanpa gap bawaan */
+            @page { margin: 0 !important; }
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+            #operatorShareArea {
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                background: #ffffff !important;
+                overflow: visible !important;
+            }
+            #operatorShareArea > header {
+                margin: 0 0 6px !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+            }
+            #operatorShareArea > section {
+                margin-top: 6px !important;
+                margin-bottom: 0 !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+            #operatorKpiGrid {
+                display: grid !important;
+                width: 100% !important;
+                max-width: none !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 6px !important;
+            }
+            #operatorKpiGrid > .operator-kpi-critical {
+                grid-column: 1 / -1 !important;
+                width: 100% !important;
+                max-width: none !important;
+            }
+            #operatorKpiGrid > .operator-kpi-critical .kpi-reject-breakdown {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            }
+            #operatorShareArea .overflow-x-auto {
+                overflow: visible !important;
+            }
+            #operatorShareArea table {
+                width: 100% !important;
+                min-width: 0 !important;
+            }
+            #operatorShareArea .space-y-5 > :not([hidden]) ~ :not([hidden]),
+            #operatorShareArea .space-y-4 > :not([hidden]) ~ :not([hidden]),
+            #operatorShareArea .space-y-3 > :not([hidden]) ~ :not([hidden]),
+            #operatorShareArea .space-y-2 > :not([hidden]) ~ :not([hidden]) {
+                margin-top: 5px !important;
+            }
             .point-block-hidden, .print-hide-empty { display: none !important; }
         }
 
@@ -798,9 +856,9 @@
                         <div class="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center"><i data-lucide="shield-check" class="w-7 h-7 sm:w-8 sm:h-8"></i></div>
                     </div>
                 </header>
-                <section class="space-y-2"><div class="flex items-center justify-between gap-2"><div><h2 class="text-sm font-extrabold text-slate-800">RINGKASAN KUALITAS</h2><p class="text-[10px] text-slate-500">Mengikuti minggu fokus KPI yang dipilih pada panel samping.</p></div><span class="text-[9px] font-bold px-2 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-100">UNTUK OPERATOR</span></div><div id="operatorKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3"></div></section>
+                <section class="space-y-2"><div><h2 class="text-sm font-extrabold text-slate-800">RINGKASAN KUALITAS</h2></div><div id="operatorKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3"></div></section>
                 <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-slate-100"><div><h2 class="text-sm font-extrabold text-slate-800">HASIL PRODUKSI & REJECT PER WEEK</h2><p class="text-[10px] text-slate-500">Produksi aktual diambil dari Performance Assembly. Temuan dan reject diambil dari rekap QC Final.</p></div><span id="operatorProductionSource" class="text-[9px] font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">Sumber produksi: belum diperiksa</span></div>
+                    <div class="px-4 py-3 border-b border-slate-100"><h2 class="text-sm font-extrabold text-slate-800">HASIL PRODUKSI & REJECT PER WEEK</h2></div>
                     <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-xs border-collapse"><thead class="bg-slate-800 text-white"><tr><th class="text-left px-3 py-2.5">Minggu</th><th class="text-right px-3 py-2.5">Total Produksi</th><th class="text-right px-3 py-2.5">Reject QC Final (Kasus)</th><th class="text-right px-3 py-2.5">Reject QC Final (Pcs)</th><th class="text-right px-3 py-2.5">Sudah Disortir (Pcs)</th><th class="text-right px-3 py-2.5">Belum Disortir (Pcs)</th><th class="text-right px-3 py-2.5">Reject Rate</th></tr></thead><tbody id="operatorWeeklyTable" class="divide-y divide-slate-200"></tbody><tfoot id="operatorWeeklyTableFoot" class="bg-slate-100 font-extrabold text-slate-800"></tfoot></table></div>
                 </section>
                 <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -810,7 +868,6 @@
                     </div>
                     <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3"><div><h2 class="text-xs font-extrabold text-slate-800">FOKUS PERBAIKAN MINGGU INI</h2><p class="text-[9px] text-slate-500">Diambil dari temuan QC Final pada minggu fokus KPI.</p></div><div id="operatorFocusProblems" class="space-y-2"></div><div id="operatorFocusItems" class="space-y-2"></div></div>
                 </section>
-                <footer class="rounded-xl bg-slate-800 text-white px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"><p class="text-[11px] font-bold">KUALITAS ADALAH TANGGUNG JAWAB BERSAMA.</p><p class="text-[9px] text-slate-300">Kerjakan sesuai SOP • Periksa sebelum lanjut • Pisahkan produk NG</p></footer>
             </div>
         </main>
     </div>
@@ -1319,7 +1376,7 @@
         function updatePrintOrientation(orientation) {
             const styleTag = document.getElementById('printOrientationStyle');
             if (styleTag) {
-                styleTag.innerHTML = `@media print { @page { size: A4 ${orientation}; margin: 8mm; } }`;
+                styleTag.innerHTML = `@media print { @page { size: A4 ${orientation}; margin: 0 !important; } }`;
             }
         }
 
@@ -2337,6 +2394,6 @@ function renderRekapProdukSection(tableNumber, data, tone) {
         }
 
     </script>
-    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=e7aeba57d7a6"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operatorprint1211"></script>
 </body>
 </html>
