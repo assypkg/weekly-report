@@ -137,6 +137,12 @@
         .rekap-final-badge { background-color: #E4E8FF !important; color: #000C6F !important; }
         .rekap-line-badge { background-color: #F0DFFF !important; color: #7510A8 !important; }
 
+        /* KPI Top Item: rincian reject ditata sebagai grid yang seragam */
+        .kpi-reject-breakdown { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding-left:16px; padding-top:6px; }
+        .kpi-reject-row { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; padding:4px 7px; border:1px solid #e2e8f0; border-radius:7px; background:#f8fafc; }
+        .kpi-reject-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#475569; font-size:8px; font-weight:800; letter-spacing:.01em; }
+        .kpi-reject-count { flex:0 0 auto; color:#334155; font-size:8px; font-weight:800; white-space:nowrap; }
+        @media (max-width:420px) { .kpi-reject-breakdown { grid-template-columns:minmax(0,1fr); } }
         .point-block-hidden { display: none !important; }
         .sidebar-transition { transition: width 0.3s ease, opacity 0.3s ease; }
     </style>
@@ -1065,7 +1071,7 @@
                 const rejectBreakdownHtml = Object.entries(item.rejectBreakdown || {})
                     .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], 'id'))
                     .map(([rejectName, rejectCases]) => `
-                        <span class="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[8px] font-bold text-slate-600">${escapeHtmlText(rejectName)} · ${rejectCases} kasus</span>
+                        <div class="kpi-reject-row" title="${escapeHtmlText(rejectName)}"><span class="kpi-reject-name">${escapeHtmlText(rejectName)}</span><span class="kpi-reject-count">${rejectCases} kasus</span></div>
                     `).join('');
                 return `
                     <div class="rounded-lg bg-amber-50/70 px-2.5 py-1.5">
@@ -1082,7 +1088,7 @@
                                 <span class="block text-[9px] font-semibold text-slate-500">${item.pcs.toLocaleString('id-ID')} pcs • ${pct}%</span>
                             </div>
                         </div>
-                        <div class="pl-4 pt-1 flex flex-wrap gap-1">
+                        <div class="kpi-reject-breakdown">
                             ${rejectBreakdownHtml || '<span class="text-[8px] text-slate-400">Jenis reject belum tersedia</span>'}
                         </div>
                     </div>
@@ -1846,7 +1852,7 @@ function renderLegacyRekapProdukRows(rows, week, config) {
   let index = 1;
   let totalPcs = 0;
   for (const category in grouped) {
-    rowHtml += `<tr class="bg-slate-800 text-white font-bold"><td colspan="8" class="py-1.5 px-4 text-xs uppercase tracking-wider">${escapeHtmlText(category)}</td></tr>`;
+    rowHtml += `<tr class="text-white font-bold" style="background-color:${config.primaryColor} !important;"><td colspan="8" class="py-1.5 px-4 text-xs uppercase tracking-wider">${escapeHtmlText(category)}</td></tr>`;
     grouped[category].forEach(item => {
       const qty = parseCountValue(item.jumlah);
       totalPcs += qty;
@@ -1864,7 +1870,7 @@ function renderLegacyRekapProdukRows(rows, week, config) {
   }
   return `<div class="overflow-x-auto">
     <table class="w-full text-left border-collapse border border-slate-300">
-      <thead><tr class="${config.headerColor} text-white text-[10px] sm:text-xs uppercase font-semibold">
+      <thead><tr class="${config.headerColor} text-white text-[10px] sm:text-xs uppercase font-semibold" style="background-color:${config.primaryColor} !important;">
         <th class="py-2 px-2 w-10 text-center border border-slate-300">No</th>
         <th class="py-2 px-2 text-center border border-slate-300">Tgl Laporan</th>
         <th class="py-2 px-2 text-center border border-slate-300">JO#</th>
@@ -1912,7 +1918,7 @@ function renderGroupedRekapProduk(groups, config) {
     const total = getCategoryTemuanTotal(group);
     const title = group.categoryLabel || `${group.category} — ${total} KALI TEMUAN`;
     return `<section class="rounded-lg border border-slate-300 overflow-hidden">
-      <div class="${config.headerColor} text-white px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold uppercase">
+      <div class="${config.headerColor} text-white px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold uppercase" style="background-color:${config.primaryColor} !important;">
         <span>${escapeHtmlText(title)}</span>
         <span class="rounded bg-white/15 px-2 py-0.5 whitespace-nowrap">${total.toLocaleString("id-ID")} kali</span>
       </div>
@@ -1927,7 +1933,7 @@ function renderGroupedRekapProduk(groups, config) {
             <col style="width:8%">
           </colgroup>
           <thead>
-            <tr class="${config.headerColor} text-white text-[10px] uppercase font-bold">
+            <tr class="${config.headerColor} text-white text-[10px] uppercase font-bold" style="background-color:${config.primaryColor} !important;">
               <th class="py-2 px-2 border border-white/20">Kode Item</th>
               <th class="py-2 px-2 border border-white/20">Item Name</th>
               <th class="py-2 px-2 border border-white/20 text-center">Total Temuan</th>
@@ -1952,8 +1958,8 @@ function renderRekapProdukSection(tableNumber, data, tone) {
   if (sidebarDiv) sidebarDiv.innerHTML = "";
 
   const config = isFinal
-    ? {name:"QC FINAL", title:"2. REKAP PRODUK QC FINAL", headerColor:"rekap-final-header", qtyText:"rekap-final-qty", totalBg:"rekap-final-total", sidebarBg:"rekap-final-sidebar", badgeBg:"rekap-final-badge"}
-    : {name:"QC LINE", title:"4. REKAP PRODUK QC LINE", headerColor:"rekap-line-header", qtyText:"rekap-line-qty", totalBg:"rekap-line-total", sidebarBg:"rekap-line-sidebar", badgeBg:"rekap-line-badge"};
+    ? {name:"QC FINAL", title:"2. REKAP PRODUK QC FINAL", headerColor:"rekap-final-header", primaryColor:"#000C6F", qtyText:"rekap-final-qty", totalBg:"rekap-final-total", sidebarBg:"rekap-final-sidebar", badgeBg:"rekap-final-badge"}
+    : {name:"QC LINE", title:"4. REKAP PRODUK QC LINE", headerColor:"rekap-line-header", primaryColor:"#921ACE", qtyText:"rekap-line-qty", totalBg:"rekap-line-total", sidebarBg:"rekap-line-sidebar", badgeBg:"rekap-line-badge"};
 
   const weeks = ["w1","w2","w3","w4","w5"];
   weeks.forEach(week => {
@@ -1978,7 +1984,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
 
     const chartDivId = `pieChart${tableNumber}_${week}`;
     container.innerHTML += `<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden space-y-3">
-      <div class="${config.headerColor} text-white font-semibold px-4 py-2.5 flex items-center justify-between gap-2 text-sm print-avoid-break">
+      <div class="${config.headerColor} text-white font-semibold px-4 py-2.5 flex items-center justify-between gap-2 text-sm print-avoid-break" style="background-color:${config.primaryColor} !important;">
         <span class="uppercase tracking-wider font-bold">${config.title} (${week.toUpperCase()})</span>
         <span class="text-xs bg-white text-slate-800 px-2.5 py-0.5 rounded-full font-extrabold shadow-sm">${cases.toLocaleString("id-ID")} Kasus | ${pcs.toLocaleString("id-ID")} Pcs</span>
       </div>
