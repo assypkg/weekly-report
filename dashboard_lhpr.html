@@ -1941,19 +1941,11 @@ function renderRekapProdukSection(tableNumber, data, tone) {
         function hapusBarisRingkasan(sectionNumber, index, categoryName) {
             const normalized = String(categoryName || '').trim().toUpperCase();
             if (sectionNumber === 1) {
-                const derived = dataTabel2.some(item => item.recordType === 'rekapProduk' && String(item.category || '').trim().toUpperCase() === normalized);
-                if (derived) {
-                    dataTabel2 = dataTabel2.filter(item => !(item.recordType === 'rekapProduk' && String(item.category || '').trim().toUpperCase() === normalized));
-                } else {
-                    dataTabel1.splice(index, 1);
-                }
+                dataTabel2 = dataTabel2.filter(item => !(item.recordType === 'rekapProduk' && String(item.category || '').trim().toUpperCase() === normalized));
+                dataTabel1 = dataTabel1.filter(item => String(item.masalah || '').trim().toUpperCase() !== normalized);
             } else {
-                const derived = dataTabel4.some(item => item.recordType === 'rekapProduk' && String(item.category || '').trim().toUpperCase() === normalized);
-                if (derived) {
-                    dataTabel4 = dataTabel4.filter(item => !(item.recordType === 'rekapProduk' && String(item.category || '').trim().toUpperCase() === normalized));
-                } else {
-                    dataTabel3.splice(index, 1);
-                }
+                dataTabel4 = dataTabel4.filter(item => !(item.recordType === 'rekapProduk' && String(item.category || '').trim().toUpperCase() === normalized));
+                dataTabel3 = dataTabel3.filter(item => String(item.masalah || '').trim().toUpperCase() !== normalized);
             }
             renderSemuaData();
         }
