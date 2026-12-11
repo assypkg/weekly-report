@@ -539,29 +539,52 @@
             aoaData.push(['TOTAL', '', '', '', '', '', '', '', '', baseRejectQty, baseProdQty, "", '', '', '', '', '', '', '', '', '']);
         });
 
-        // Sheet rekap kini langsung menampilkan frekuensi masalah.
-        // Tabel ringkasan reject dan baris TOTAL-nya tidak lagi dibuat.
         let aoaRekap = [
-            ['REKAP TEMUAN MASALAH ' + jenis.toUpperCase(), '', '', '', '', ''],
+            ['REKAP SEMENTARA REJECT ' + jenis.toUpperCase(), '', '', '', ''],
             [],
-            ['TOTAL TEMUAN MASALAH (FREKUENSI)', ''],
-            ['MASALAH', 'TOTAL KALI TEMUAN']
+            ['KODE ITEM', 'ITEM NAME', 'QTY REJECT', 'QTY HASIL PRODUKSI', '%']
         ];
         
         let mergesRekap = [
-            { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
-            { s: { r: 2, c: 0 }, e: { r: 2, c: 1 } }
+            { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }
         ];
 
+        let startRekapDataRow = 4;
+        let currentRekapRow = startRekapDataRow;
         let grandTotalMasalah = {};
+
         for(let ic in rekap) {
             let r = rekap[ic];
+            let valProdRekap = r.qtyProduksi > 0 ? r.qtyProduksi : "";
+            
+            let pctFormulaRekap = { f: 'IFERROR(C' + currentRekapRow + '/D' + currentRekapRow + ',"")' };
+            aoaRekap.push([ic, r.name, r.qtyReject, valProdRekap, pctFormulaRekap]);
+            
             for(let m in r.masalahs) {
                 grandTotalMasalah[m] = (grandTotalMasalah[m] || 0) + r.masalahs[m];
             }
+            currentRekapRow++;
         }
         
-        let freqStartRow = aoaRekap.length;
+        let endRekapDataRow = currentRekapRow - 1;
+        let grandTotalRowIdx = currentRekapRow;
+        
+        let totalQtyRejectFormula = endRekapDataRow >= startRekapDataRow ? { f: 'SUM(C' + startRekapDataRow + ':C' + endRekapDataRow + ')' } : 0;
+        let totalQtyProdFormula = endRekapDataRow >= startRekapDataRow ? { f: 'SUM(D' + startRekapDataRow + ':D' + endRekapDataRow + ')' } : "";
+        let totalPctFormulaGrand = { f: 'IFERROR(C' + grandTotalRowIdx + '/D' + grandTotalRowIdx + ',"")' };
+        
+        mergesRekap.push({ s: { r: grandTotalRowIdx - 1, c: 0 }, e: { r: grandTotalRowIdx - 1, c: 1 } });
+        aoaRekap.push(['TOTAL', '', totalQtyRejectFormula, totalQtyProdFormula, totalPctFormulaGrand]);
+        
+        let nItems = Object.keys(rekap).length;
+        
+        aoaRekap.push([]); 
+        aoaRekap.push([]); 
+        
+        let freqHeaderRow = aoaRekap.length;
+        mergesRekap.push({ s: { r: freqHeaderRow, c: 0 }, e: { r: freqHeaderRow, c: 1 } });
+        aoaRekap.push(['TOTAL TEMUAN MASALAH (FREKUENSI)', '']);
+        aoaRekap.push(['MASALAH', 'TOTAL KALI TEMUAN']);
         
         // Masalah dengan frekuensi tertinggi ditampilkan lebih dahulu.
         let sortedMasalah = Object.keys(grandTotalMasalah).sort((a, b) =>
@@ -570,12 +593,7 @@
         for(let m of sortedMasalah) {
             aoaRekap.push([m, grandTotalMasalah[m]]);
         }
-        let frequencyTableStructure = {
-            titleRow: 2,
-            headerRow: 3,
-            startRow: freqStartRow,
-            endRow: aoaRekap.length - 1
-        };
+        let nMasalah = sortedMasalah.length;
 
         let problemTablesStructure = [];
         
@@ -646,18 +664,18 @@
             });
         }
 
-        return {
-            data: aoaData,
-            rekap: aoaRekap,
-            frequencyTableStructure: frequencyTableStructure,
-            problemTablesStructure: problemTablesStructure,
-            mergesData: mergesData,
-            mergesRekap: mergesRekap
-        };
+        return { data: aoaData, rekap: aoaRekap, nItems: nItems, nMasalah: nMasalah, problemTablesStructure: problemTablesStructure, mergesData: mergesData, mergesRekap: mergesRekap };
     }
 
-    const applyBordersAndStyle = (ws, isRekap, frequencyTableStructure, problemTablesStructure) => {
+    const applyBordersAndStyle = (ws, isRekap, nItems, nMasalah, problemTablesStructure) => {
         const range = XLSX.utils.decode_range(ws['!ref']);
+        
+        let t1Header = 2;
+        let t1End = t1Header + nItems + 1;
+        
+        let t2Title = t1End + 3;
+        let t2Header = t2Title + 1;
+        let t2End = t2Header + nMasalah;
 
         for(let R = 0; R <= range.e.r; ++R) {
             let rowIsTotal = false;
@@ -665,6 +683,10 @@
             if (!isRekap && ws[XLSX.utils.encode_cell({c:0, r:R})] && ws[XLSX.utils.encode_cell({c:0, r:R})].v === 'TOTAL') {
                 rowIsTotal = true;
             }
+            if (isRekap && R === t1End) {
+                rowIsTotal = true;
+            }
+
             for(let C = 0; C <= range.e.c; ++C) {
                 let cellRef = XLSX.utils.encode_cell({c:C, r:R});
                 let cell = ws[cellRef];
@@ -676,15 +698,9 @@
                     if (R >= 1) applyBorder = true; 
                     if (R === 1) isHeader = true;
                 } else {
-                    if (frequencyTableStructure &&
-                        R >= frequencyTableStructure.headerRow &&
-                        R <= frequencyTableStructure.endRow &&
-                        C <= 1) {
-                        applyBorder = true;
-                    }
-                    if (frequencyTableStructure && R === frequencyTableStructure.headerRow) {
-                        isHeader = true;
-                    }
+                    if (R >= t1Header && R <= t1End && C <= 4) applyBorder = true;
+                    if (R >= t2Header && R <= t2End && C <= 1) applyBorder = true;
+                    if (R === t1Header || R === t2Header) isHeader = true;
 
                     if (problemTablesStructure) {
                         for(let pt of problemTablesStructure) {
@@ -732,10 +748,12 @@
                     if (!isRekap && C === 11 && R > 0) {
                         cell.z = '0.00%';
                     }
-
+                    if (isRekap && C === 4 && R > t1Header && R <= t1End) {
+                        cell.z = '0.00%';
+                    }
                 }
                 
-                if (isRekap && frequencyTableStructure && R === frequencyTableStructure.titleRow && C === 0) {
+                if (isRekap && R === t2Title && C === 0) {
                     if(!cell) { ws[cellRef] = {t: 's', v: ''}; cell = ws[cellRef]; }
                     if(!cell.s) cell.s = {};
                     cell.s.font = { name: "Arial", sz: 11, bold: true, color: { rgb: "0A2540" } };
@@ -794,8 +812,8 @@
             if(sheets.mergesData && sheets.mergesData.length > 0) wsData['!merges'] = sheets.mergesData;
             if(sheets.mergesRekap && sheets.mergesRekap.length > 0) wsRekap['!merges'] = sheets.mergesRekap;
             
-            applyBordersAndStyle(wsData, false, null, null);
-            applyBordersAndStyle(wsRekap, true, sheets.frequencyTableStructure, sheets.problemTablesStructure);
+            applyBordersAndStyle(wsData, false, sheets.nItems, sheets.nMasalah, sheets.problemTablesStructure);
+            applyBordersAndStyle(wsRekap, true, sheets.nItems, sheets.nMasalah, sheets.problemTablesStructure);
             
             wsData['!cols'] = [
                 {wch: 12}, {wch: 5}, {wch: 10}, {wch: 12}, {wch: 15}, {wch: 35}, 
