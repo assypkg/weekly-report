@@ -477,18 +477,35 @@
                 rekap[ic].masalahs[d.masalah] = (rekap[ic].masalahs[d.masalah] || 0) + 1;
 
                 if(!defectsByMasalah[d.masalah]) {
-                    defectsByMasalah[d.masalah] = [];
+                    defectsByMasalah[d.masalah] = {};
                 }
-                defectsByMasalah[d.masalah].push({
-                    tgl: g.tgl,
-                    jo: g.jo,
-                    itemCode: g.itemCode,
-                    itemName: g.itemName,
-                    kaLine: g.kaLine,
-                    detail: d.detail,
-                    masalah: d.masalah,
-                    jumlah: d.jumlah
-                });
+
+                // Rekap per item dan kepala line. Frekuensi dihitung dari catatan temuan,
+                // sedangkan jumlah reject tetap dijumlahkan dalam satuan pcs.
+                let itemKey = String(g.itemCode || "TANPA KODE ITEM").trim();
+                if(!defectsByMasalah[d.masalah][itemKey]) {
+                    defectsByMasalah[d.masalah][itemKey] = {
+                        itemCode: itemKey,
+                        itemName: g.itemName || "",
+                        totalTemuan: 0,
+                        totalReject: 0,
+                        kepalaLine: {}
+                    };
+                }
+
+                let itemSummary = defectsByMasalah[d.masalah][itemKey];
+                itemSummary.totalTemuan += 1;
+                itemSummary.totalReject += (Number(d.jumlah) || 0);
+
+                let namaKaLine = String(g.kaLine || "TIDAK TERISI").trim();
+                let keyKaLine = namaKaLine.toUpperCase();
+                if(!itemSummary.kepalaLine[keyKaLine]) {
+                    itemSummary.kepalaLine[keyKaLine] = {
+                        nama: namaKaLine,
+                        frekuensi: 0
+                    };
+                }
+                itemSummary.kepalaLine[keyKaLine].frekuensi += 1;
             });
 
             let startRowIdx = aoaData.length; 
@@ -575,7 +592,10 @@
         aoaRekap.push(['TOTAL TEMUAN MASALAH (FREKUENSI)', '']);
         aoaRekap.push(['MASALAH', 'TOTAL KALI TEMUAN']);
         
-        let sortedMasalah = Object.keys(grandTotalMasalah).sort((a, b) => a.localeCompare(b));
+        // Masalah dengan frekuensi tertinggi ditampilkan lebih dahulu.
+        let sortedMasalah = Object.keys(grandTotalMasalah).sort((a, b) =>
+            grandTotalMasalah[b] - grandTotalMasalah[a] || a.localeCompare(b)
+        );
         for(let m of sortedMasalah) {
             aoaRekap.push([m, grandTotalMasalah[m]]);
         }
@@ -588,26 +608,57 @@
             aoaRekap.push([]);
             
             let titleRowIdx = aoaRekap.length;
-            mergesRekap.push({ s: { r: titleRowIdx, c: 0 }, e: { r: titleRowIdx, c: 7 } });
-            aoaRekap.push([m, '', '', '', '', '', '', '']);
+            mergesRekap.push({ s: { r: titleRowIdx, c: 0 }, e: { r: titleRowIdx, c: 5 } });
+            aoaRekap.push([m + ' — ' + grandTotalMasalah[m] + ' KALI TEMUAN', '', '', '', '', '']);
             
             let headerRowIdx = aoaRekap.length;
-            aoaRekap.push(['TGL. LAPORAN', 'JO#', 'KODE ITEM', 'ITEM NAME', 'KA. LINE', 'DETAIL REJECT', 'MASALAH', 'JUMLAH']);
+            aoaRekap.push([
+                'KODE ITEM',
+                'ITEM NAME',
+                'TOTAL TEMUAN',
+                'KEPALA LINE',
+                'TEMUAN PER LINE',
+                'TOTAL REJECT (PCS)'
+            ]);
             
             let startRows = aoaRekap.length;
-            let itemsList = defectsByMasalah[m] || [];
+            let itemsList = Object.values(defectsByMasalah[m] || {}).sort((a, b) =>
+                b.totalTemuan - a.totalTemuan ||
+                b.totalReject - a.totalReject ||
+                String(a.itemCode).localeCompare(String(b.itemCode))
+            );
             
             itemsList.forEach(item => {
-                aoaRekap.push([
-                    item.tgl,
-                    item.jo,
-                    item.itemCode,
-                    item.itemName,
-                    item.kaLine,
-                    item.detail,
-                    item.masalah,
-                    item.jumlah
-                ]);
+                let headList = Object.values(item.kepalaLine || {}).sort((a, b) =>
+                    b.frekuensi - a.frekuensi || a.nama.localeCompare(b.nama)
+                );
+                if(headList.length === 0) {
+                    headList = [{ nama: 'TIDAK TERISI', frekuensi: 0 }];
+                }
+
+                let itemStartRow = aoaRekap.length;
+                headList.forEach((head, index) => {
+                    aoaRekap.push([
+                        index === 0 ? item.itemCode : '',
+                        index === 0 ? item.itemName : '',
+                        index === 0 ? item.totalTemuan : '',
+                        head.nama,
+                        head.frekuensi,
+                        index === 0 ? item.totalReject : ''
+                    ]);
+                });
+
+                // Satu item tetap terlihat sebagai satu kelompok; setiap kepala line
+                // mendapat baris dan angka frekuensi masing-masing.
+                let itemEndRow = aoaRekap.length - 1;
+                if(itemEndRow > itemStartRow) {
+                    [0, 1, 2, 5].forEach(col => {
+                        mergesRekap.push({
+                            s: { r: itemStartRow, c: col },
+                            e: { r: itemEndRow, c: col }
+                        });
+                    });
+                }
             });
             let endRows = aoaRekap.length - 1;
             
@@ -659,7 +710,7 @@
 
                     if (problemTablesStructure) {
                         for(let pt of problemTablesStructure) {
-                            if (R >= pt.headerRow && R <= pt.endRow && C <= 7) {
+                            if (R >= pt.headerRow && R <= pt.endRow && C <= 5) {
                                 applyBorder = true;
                             }
                             if (R === pt.headerRow) {
@@ -682,10 +733,7 @@
                     if (!isRekap && (C === 5 || C === 18 || C === 19)) {
                         cell.s.alignment.horizontal = "left";
                     }
-                    if (isRekap && (C === 1 || C === 2 || C === 3 || C === 5)) {
-                        cell.s.alignment.horizontal = "left";
-                    }
-                    if (isRekap && C === 0) {
+                    if (isRekap && (C === 0 || C === 1 || C === 3)) {
                         cell.s.alignment.horizontal = "left";
                     }
                     
@@ -723,6 +771,16 @@
                             if(!cell) { ws[cellRef] = {t: 's', v: ''}; cell = ws[cellRef]; }
                             if(!cell.s) cell.s = {};
                             cell.s.font = { name: "Arial", sz: 11, bold: true, color: { rgb: "0A2540" } };
+                        }
+
+                        if (R >= pt.startRow && R <= pt.endRow && cell) {
+                            if (C === 2 || C === 4) cell.z = '0 "kali"';
+                            if (C === 5) cell.z = '#,##0 "pcs"';
+
+                            if (C === 2 || C === 5) {
+                                if(!cell.s) cell.s = {};
+                                cell.s.font = { name: "Arial", sz: 10, bold: true, color: { rgb: "0A2540" } };
+                            }
                         }
                     }
                 }
@@ -771,7 +829,7 @@
             ];
             
             wsRekap['!cols'] = [
-                {wch: 15}, {wch: 15}, {wch: 18}, {wch: 35}, {wch: 20}, {wch: 30}, {wch: 25}, {wch: 10}
+                {wch: 18}, {wch: 48}, {wch: 17}, {wch: 26}, {wch: 19}, {wch: 20}
             ];
 
             XLSX.utils.book_append_sheet(wb, wsData, sheetNameData);
