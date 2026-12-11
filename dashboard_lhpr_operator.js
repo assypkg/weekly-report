@@ -203,7 +203,7 @@
         }
 
         persistState();
-        renderOperatorInputControls();
+        renderInputControls();
         renderOperatorDashboard();
     }
 
