@@ -334,6 +334,14 @@
         const sortedTotal = sortedStats.reduce(function (sum, item) { return sum + item.sorted; }, 0);
         const fmt = function (value) { return Number(value || 0).toLocaleString("id-ID"); };
         const meetingKpis = document.getElementById("kpiBlockFinal");
+        let meetingKpiHtml = meetingKpis ? meetingKpis.innerHTML : "";
+        if (meetingKpiHtml) {
+            const kpiTemp = document.createElement("div");
+            kpiTemp.innerHTML = meetingKpiHtml;
+            const kpiCards = kpiTemp.querySelectorAll(".kpi-card-item");
+            if (kpiCards.length >= 3) kpiCards[2].classList.add("operator-kpi-critical");
+            meetingKpiHtml = kpiTemp.innerHTML;
+        }
         const extraKpis =
             '<div class="bg-white rounded-xl border border-slate-200 border-t-4 border-t-[#000C6F] p-4 shadow-sm flex flex-col justify-between">' +
             '<div class="flex items-center justify-between"><span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Total Produksi</span><i data-lucide="factory" class="w-4 h-4 text-[#000C6F]"></i></div>' +
@@ -344,7 +352,7 @@
             '<div class="text-xl sm:text-2xl font-extrabold text-indigo-700 mt-3">' + (sortedStats.length ? fmt(sortedTotal) + " pcs" : "Belum diinput") + '</div>' +
             '<div class="text-[9px] text-slate-500 mt-1">' + sortedStats.length + "/" + selectedStats.length + ' minggu telah diisi</div></div>';
         const kpiGrid = document.getElementById("operatorKpiGrid");
-        if (kpiGrid) kpiGrid.innerHTML = extraKpis + (meetingKpis ? meetingKpis.innerHTML : "");
+        if (kpiGrid) kpiGrid.innerHTML = extraKpis + meetingKpiHtml;
 
         let rows = "";
         WEEKS.forEach(function (week) {
