@@ -969,7 +969,7 @@
         } finally {
             if (button) {
                 button.disabled = !ai.isConfigured();
-                button.textContent = "Susun kalimat dengan AI";
+                button.textContent = "Susun instruksi dengan AI";
             }
         }
     };
