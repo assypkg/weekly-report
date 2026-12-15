@@ -20,8 +20,13 @@
             w5: { productionOverride: "", rejectPcsOverride: "", rejectSorted: "" }
         };
     }
-
+    function defaultRejectFinalTables() {
+        return { w1: null, w2: null, w3: null, w4: null, w5: null };
+    }
     let weeklyInputs = defaultInputs();
+    let rejectFinalTables = defaultRejectFinalTables();
+    let rejectFinalTablesScope = "";
+    let rejectFinalTargetWeek = "w1";
     let productionCache = { plantKey: "", periodKey: "", weekTotals: {}, status: "Belum diperiksa" };
 
     function normalizeInputs(source) {
@@ -41,6 +46,9 @@
         try {
             localStorage.setItem(STATE_KEY, JSON.stringify({
                 weeklyInputs: weeklyInputs,
+                rejectFinalTables: rejectFinalTables,
+                rejectFinalTablesScope: rejectFinalTablesScope,
+                rejectFinalTargetWeek: rejectFinalTargetWeek,
                 productionCache: productionCache
             }));
         } catch (error) {
@@ -54,6 +62,9 @@
             if (raw) {
                 const parsed = JSON.parse(raw);
                 weeklyInputs = normalizeInputs(parsed.weeklyInputs);
+                rejectFinalTables = normalizeRejectFinalTables(parsed.rejectFinalTables);
+                rejectFinalTablesScope = String(parsed.rejectFinalTablesScope || "");
+                rejectFinalTargetWeek = WEEKS.indexOf(parsed.rejectFinalTargetWeek) >= 0 ? parsed.rejectFinalTargetWeek : "w1";
                 if (parsed.productionCache) productionCache = parsed.productionCache;
             }
         } catch (error) {
@@ -63,6 +74,9 @@
         if (window.operatorShareExportState) {
             weeklyInputs = normalizeInputs(window.operatorShareExportState.weeklyInputs);
             if (window.operatorShareExportState.productionCache) productionCache = window.operatorShareExportState.productionCache;
+            rejectFinalTables = normalizeRejectFinalTables(window.operatorShareExportState.rejectFinalTables);
+            rejectFinalTablesScope = String(window.operatorShareExportState.rejectFinalTablesScope || "");
+            rejectFinalTargetWeek = WEEKS.indexOf(window.operatorShareExportState.rejectFinalTargetWeek) >= 0 ? window.operatorShareExportState.rejectFinalTargetWeek : "w1";
             if (window.operatorShareExportState.activeDashboardMode) {
                 window.activeDashboardModeForExport = window.operatorShareExportState.activeDashboardMode;
             }
@@ -75,6 +89,178 @@
             if (productionInput && productionInput.value !== "") weeklyInputs[week].productionOverride = productionInput.value;
             if (sortedInput && sortedInput.value !== "") weeklyInputs[week].rejectSorted = sortedInput.value;
         });
+    }
+
+
+    function normalizeRejectFinalTables(source) {
+        const normalized = defaultRejectFinalTables();
+        WEEKS.forEach(function (week) {
+            const item = source && source[week];
+            if (!item || !Array.isArray(item.rows)) return;
+            normalized[week] = {
+                rows: item.rows.map(function (row) {
+                    return {
+                        code: String(row.code || ""),
+                        name: String(row.name || ""),
+                        rejectQty: parseCountValue(row.rejectQty),
+                        productionQty: parseCountValue(row.productionQty),
+                        percentage: Number(row.percentage) || 0
+                    };
+                }),
+                totalReject: parseCountValue(item.totalReject),
+                totalProduction: parseCountValue(item.totalProduction),
+                totalPercentage: Number(item.totalPercentage) || 0,
+                importedAt: String(item.importedAt || ""),
+                sourceTotalProvided: !!item.sourceTotalProvided
+            };
+        });
+        return normalized;
+    }
+    function parseRejectFinalPercent(value) {
+        const raw = String(value == null ? "" : value).trim().replace(/%/g, "").replace(/\s/g, "");
+        if (!raw) return null;
+        const valueNumber = Number(raw.replace(",", "."));
+        return Number.isFinite(valueNumber) ? valueNumber : null;
+    }
+    function parseRejectFinalTable(pasteText) {
+        const rows = String(pasteText || "").replace(/\r/g, "").split("\n")
+            .map(function (line) { return line.split("\t").map(function (cell) { return String(cell || "").trim(); }); })
+            .filter(function (cells) { return cells.some(function (cell) { return cell !== ""; }); });
+        const norm = function (value) { return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); };
+        let headerIndex = -1, columns = null;
+        rows.forEach(function (cells, index) {
+            const normalized = cells.map(norm);
+            const code = normalized.findIndex(function (cell) { return cell === "KODEITEM"; });
+            const name = normalized.findIndex(function (cell) { return cell === "ITEMNAME" || cell === "NAMAPRODUK"; });
+            const reject = normalized.findIndex(function (cell) { return cell === "QTYREJECT" || cell === "QTYREJECTPCS"; });
+            const production = normalized.findIndex(function (cell) { return cell === "QTYHASILPRODUKSI" || cell === "HASILPRODUKSI"; });
+            let percentage = normalized.findIndex(function (cell) { return cell === "PERCENT" || cell === "PERSEN" || cell === "PERCENTAGE"; });
+            if (percentage < 0) percentage = cells.findIndex(function (cell) { return String(cell).trim() === "%"; });
+            if ([code, name, reject, production, percentage].every(function (value) { return value >= 0; })) {
+                headerIndex = index;
+                columns = { code: code, name: name, reject: reject, production: production, percentage: percentage };
+            }
+        });
+        if (headerIndex < 0 || !columns) throw new Error("Header Excel tidak dikenali. Harus ada KODE ITEM, ITEM NAME, QTY REJECT, QTY HASIL PRODUKSI, dan %.");
+
+        const detailRows = [];
+        let totalRow = null;
+        rows.slice(headerIndex + 1).forEach(function (cells) {
+            if (cells.some(function (cell) { return /^TOTAL\b/i.test(cell); })) {
+                totalRow = cells;
+                return;
+            }
+            const code = cells[columns.code] || "";
+            const name = cells[columns.name] || "";
+            if (!code && !name) return;
+            const rejectQty = parseCountValue(cells[columns.reject]);
+            const productionQty = parseCountValue(cells[columns.production]);
+            const suppliedPercentage = parseRejectFinalPercent(cells[columns.percentage]);
+            const percentage = suppliedPercentage !== null ? suppliedPercentage : (productionQty > 0 ? rejectQty / productionQty * 100 : 0);
+            detailRows.push({ code: code, name: name, rejectQty: rejectQty, productionQty: productionQty, percentage: percentage });
+        });
+        if (!detailRows.length) throw new Error("Tidak ada baris item yang terbaca. Salin mulai dari header hingga baris TOTAL.");
+
+        const calculatedReject = detailRows.reduce(function (sum, row) { return sum + row.rejectQty; }, 0);
+        const calculatedProduction = detailRows.reduce(function (sum, row) { return sum + row.productionQty; }, 0);
+        const rejectTotalText = totalRow ? String(totalRow[columns.reject] || "").trim() : "";
+        const productionTotalText = totalRow ? String(totalRow[columns.production] || "").trim() : "";
+        const hasRejectTotal = rejectTotalText !== "";
+        const hasProductionTotal = productionTotalText !== "";
+        const totalReject = hasRejectTotal ? parseCountValue(rejectTotalText) : calculatedReject;
+        const totalProduction = hasProductionTotal ? parseCountValue(productionTotalText) : calculatedProduction;
+        const suppliedTotalPercent = totalRow ? parseRejectFinalPercent(totalRow[columns.percentage]) : null;
+        const totalPercentage = suppliedTotalPercent !== null ? suppliedTotalPercent : (totalProduction > 0 ? totalReject / totalProduction * 100 : 0);
+        return {
+            rows: detailRows,
+            totalReject: totalReject,
+            totalProduction: totalProduction,
+            totalPercentage: totalPercentage,
+            importedAt: new Date().toISOString(),
+            sourceTotalProvided: hasRejectTotal || hasProductionTotal
+        };
+    }
+    function renderRejectFinalTable() {
+        const container = document.getElementById("operatorRejectFinalTable");
+        if (!container) return;
+        const week = rejectFinalTargetWeek;
+        const record = rejectFinalTables[week];
+        if (!record || !record.rows || !record.rows.length) {
+            container.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">Belum ada data rekap sementara reject final untuk ' + week.toUpperCase() + '. Paste data Excel melalui panel samping.</div>';
+            return;
+        }
+        const body = record.rows.map(function (row) {
+            return '<tr class="border-b border-slate-200 hover:bg-slate-50">' +
+                '<td class="px-3 py-2 text-[11px] font-semibold text-slate-700 whitespace-nowrap">' + escapeHtmlText(row.code) + '</td>' +
+                '<td class="px-3 py-2 text-xs text-slate-700 min-w-[240px]">' + escapeHtmlText(row.name) + '</td>' +
+                '<td class="px-3 py-2 text-right font-bold text-rose-700 whitespace-nowrap">' + row.rejectQty.toLocaleString("id-ID") + '</td>' +
+                '<td class="px-3 py-2 text-right font-semibold text-slate-700 whitespace-nowrap">' + row.productionQty.toLocaleString("id-ID") + '</td>' +
+                '<td class="px-3 py-2 text-right font-semibold text-slate-600 whitespace-nowrap">' + row.percentage.toFixed(2).replace(".", ",") + '%</td>' +
+                '</tr>';
+        }).join("");
+        const fmt = function (value) { return Number(value || 0).toLocaleString("id-ID"); };
+        container.innerHTML =
+            '<div class="mb-2 flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-bold text-slate-500">DATA UNTUK ' + week.toUpperCase() + '</span><span class="text-[9px] text-slate-400">' + record.rows.length + ' item • ' + (record.importedAt ? new Date(record.importedAt).toLocaleString("id-ID") : "Data tersimpan") + '</span></div>' +
+            '<div class="overflow-x-auto"><table class="w-full min-w-[760px] border-collapse text-xs">' +
+            '<thead class="bg-slate-900 text-white"><tr><th class="px-3 py-2 text-left">KODE ITEM</th><th class="px-3 py-2 text-left">ITEM NAME</th><th class="px-3 py-2 text-right">QTY REJECT</th><th class="px-3 py-2 text-right">QTY HASIL PRODUKSI</th><th class="px-3 py-2 text-right">%</th></tr></thead>' +
+            '<tbody>' + body + '</tbody>' +
+            '<tfoot class="bg-emerald-50 border-t-2 border-slate-300 font-extrabold"><tr><td colspan="2" class="px-3 py-2 text-center">TOTAL</td><td class="px-3 py-2 text-right text-rose-700">' + fmt(record.totalReject) + '</td><td class="px-3 py-2 text-right">' + fmt(record.totalProduction) + '</td><td class="px-3 py-2 text-right">' + record.totalPercentage.toFixed(2).replace(".", ",") + '%</td></tr></tfoot>' +
+            '</table></div>';
+    }
+    function updateRejectFinalPasteStatus(message, isError) {
+        const status = document.getElementById("operatorRejectFinalPasteStatus");
+        if (!status) return;
+        status.textContent = message;
+        status.className = "text-[10px] leading-relaxed " + (isError ? "text-rose-600" : "text-emerald-700");
+    }
+    function processRejectFinalPaste(showAlert) {
+        const textarea = document.getElementById("operatorRejectFinalPasteBox");
+        const weekSelect = document.getElementById("operatorRejectFinalWeek");
+        const week = weekSelect && WEEKS.indexOf(weekSelect.value) >= 0 ? weekSelect.value : rejectFinalTargetWeek;
+        const pasteText = textarea ? textarea.value : "";
+        if (!pasteText.trim()) {
+            updateRejectFinalPasteStatus("Paste box masih kosong.", true);
+            return false;
+        }
+        try {
+            const parsed = parseRejectFinalTable(pasteText);
+            rejectFinalTargetWeek = week;
+            rejectFinalTables = normalizeRejectFinalTables(rejectFinalTables);
+            rejectFinalTables[week] = parsed;
+            const context = periodContext();
+            if (context) rejectFinalTablesScope = plantKey() + "|" + context.key;
+            persistState();
+            renderInputControls();
+            renderOperatorDashboard();
+            renderRejectFinalTable();
+            updateRejectFinalPasteStatus("Berhasil membaca " + parsed.rows.length + " item untuk " + week.toUpperCase() + ". Total reject " + parsed.totalReject.toLocaleString("id-ID") + " pcs • hasil produksi " + parsed.totalProduction.toLocaleString("id-ID") + " pcs.", false);
+            return true;
+        } catch (error) {
+            updateRejectFinalPasteStatus(error.message, true);
+            if (showAlert) alert(error.message);
+            return false;
+        }
+    }
+    function changeRejectFinalTargetWeek(week) {
+        if (WEEKS.indexOf(week) < 0) return;
+        rejectFinalTargetWeek = week;
+        persistState();
+        renderRejectFinalTable();
+        const status = document.getElementById("operatorRejectFinalPasteStatus");
+        if (status) {
+            const item = rejectFinalTables[week];
+            status.textContent = item ? week.toUpperCase() + " tersimpan: " + item.rows.length + " item • " + item.totalReject.toLocaleString("id-ID") + " pcs reject • " + item.totalProduction.toLocaleString("id-ID") + " pcs produksi." : "Belum ada data untuk " + week.toUpperCase() + ". Paste data Excel ke kotak di bawah.";
+            status.className = "text-[10px] leading-relaxed text-slate-500";
+        }
+    }
+    function clearRejectFinalTargetWeek() {
+        const week = rejectFinalTargetWeek;
+        if (!rejectFinalTables[week]) return;
+        rejectFinalTables[week] = null;
+        persistState();
+        renderInputControls();
+        renderOperatorDashboard();
+        updateRejectFinalPasteStatus("Data Rekap Sementara Reject Final " + week.toUpperCase() + " dihapus.", false);
     }
 
     function plantKey() {
@@ -141,6 +327,13 @@
             if (showAlert) alert("Periode Tanggal perlu memuat nama bulan dan tahun. Contoh: 01-21 OKTOBER 2026.");
             return;
         }
+
+        const currentRejectScope = plant + "|" + context.key;
+        if (rejectFinalTablesScope && rejectFinalTablesScope !== currentRejectScope) {
+            rejectFinalTables = defaultRejectFinalTables();
+            rejectFinalTargetWeek = "w1";
+        }
+        rejectFinalTablesScope = currentRejectScope;
 
         const cacheMatches = productionCache &&
             productionCache.plantKey === plant &&
@@ -226,23 +419,26 @@
             return sum + getCategoryTemuanTotal(group);
         }, 0) + legacy.length;
 
-        const autoPcs = groups.reduce(function (sum, group) {
+        const qcFinalPcs = groups.reduce(function (sum, group) {
             return sum + (group.products || []).reduce(function (sub, product) {
                 return sub + parseCountValue(product.reject);
             }, 0);
         }, 0) + legacy.reduce(function (sum, item) {
             return sum + parseCountValue(item.jumlah);
         }, 0);
-
+        const importedTable = rejectFinalTables[week];
+        const importedTableExists = !!(importedTable && Array.isArray(importedTable.rows) && importedTable.rows.length);
+        const autoPcs = importedTableExists ? parseCountValue(importedTable.totalReject) : qcFinalPcs;
         const input = weeklyInputs[week] || { productionOverride: "", rejectPcsOverride: "", rejectSorted: "" };
         const hasPcsOverride = String(input.rejectPcsOverride).trim() !== "";
-        const pcs = hasPcsOverride ? parseCountValue(input.rejectPcsOverride) : autoPcs;
+        const pcs = importedTableExists ? autoPcs : (hasPcsOverride ? parseCountValue(input.rejectPcsOverride) : autoPcs);
         const hasOverride = String(input.productionOverride).trim() !== "";
         const cached = productionCache && productionCache.weekTotals && productionCache.weekTotals[week];
         const hasAuto = !!cached && Number(cached.jobCount) > 0;
-        const production = hasOverride
-            ? parseCountValue(input.productionOverride)
-            : (hasAuto ? parseCountValue(cached.actualQty) : null);
+        const hasImportedProduction = importedTableExists;
+        const production = hasImportedProduction
+            ? parseCountValue(importedTable.totalProduction)
+            : (hasOverride ? parseCountValue(input.productionOverride) : (hasAuto ? parseCountValue(cached.actualQty) : null));
         const hasSorted = String(input.rejectSorted).trim() !== "";
         const sorted = hasSorted ? parseCountValue(input.rejectSorted) : null;
 
@@ -250,10 +446,11 @@
             week: week,
             production: production,
             hasProduction: production !== null,
-            productionSource: hasOverride ? "Manual" : (hasAuto ? "Performance" : "Belum tersedia"),
+            productionSource: hasImportedProduction ? "Rekap Sementara Reject Final" : (hasOverride ? "Manual" : (hasAuto ? "Performance" : "Belum tersedia")),
             cases: cases,
             pcs: pcs,
             autoPcs: autoPcs,
+            hasImportedTable: importedTableExists,
             hasPcsOverride: hasPcsOverride,
             sorted: sorted,
             hasSorted: hasSorted,
@@ -295,16 +492,26 @@
                 '<label class="col-span-2 text-[9px] text-slate-500">Override Produksi (pcs)' +
                 '<input id="operatorProductionOverride_' + week + '" type="number" min="0" step="1" value="' + escapeHtmlText(value.productionOverride) +
                 '" onchange="updateOperatorWeeklyInput(\'' + week + '\',\'productionOverride\',this.value)" placeholder="Otomatis" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
-                '<label class="text-[9px] text-slate-500">Reject QC Final (pcs)' +
+                '<label class="text-[9px] text-slate-500">Override Reject QC Final (pcs)' +
                 '<input id="operatorRejectPcsOverride_' + week + '" type="number" min="0" step="1" value="' + escapeHtmlText(value.rejectPcsOverride) +
                 '" onchange="updateOperatorWeeklyInput(\'' + week + '\',\'rejectPcsOverride\',this.value)" placeholder="Otomatis: ' + autoRejectPcs + '" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
                 '<label class="text-[9px] text-slate-500">Reject Disortir (pcs)' +
                 '<input id="operatorRejectSorted_' + week + '" type="number" min="0" step="1" value="' + escapeHtmlText(value.rejectSorted) +
                 '" onchange="updateOperatorWeeklyInput(\'' + week + '\',\'rejectSorted\',this.value)" placeholder="Belum diinput" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
-                '<div class="col-span-2 text-[8px] leading-relaxed text-slate-400">Kosongkan untuk memakai total otomatis dari rekap QC Final: ' + autoRejectPcs.toLocaleString("id-ID") + ' pcs.</div>' +
+                '<div class="col-span-2 text-[8px] leading-relaxed text-slate-400">Paste Rekap Sementara Reject Final menjadi sumber utama. Kosongkan override untuk memakai total otomatis: ' + autoRejectPcs.toLocaleString("id-ID") + ' pcs.</div>' +
                 '</div></div>';
         });
         container.innerHTML = html;
+        const targetSelect = document.getElementById("operatorRejectFinalWeek");
+        if (targetSelect) targetSelect.value = rejectFinalTargetWeek;
+        renderRejectFinalTable();
+        const pasteStatus = document.getElementById("operatorRejectFinalPasteStatus");
+        if (pasteStatus && !pasteStatus.textContent.trim()) {
+            const current = rejectFinalTables[rejectFinalTargetWeek];
+            pasteStatus.textContent = current
+                ? rejectFinalTargetWeek.toUpperCase() + " tersimpan: " + current.rows.length + " item."
+                : "Pilih minggu, lalu paste tabel Rekap Sementara Reject Final dari Excel.";
+        }
 
         const status = document.getElementById("operatorInputStatus");
         if (status) status.textContent = productionCache.status || "Produksi dibaca dari Performance Assembly.";
@@ -389,6 +596,7 @@
         });
         const body = document.getElementById("operatorWeeklyTable");
         if (body) body.innerHTML = rows;
+        renderRejectFinalTable();
 
         const allProduction = WEEKS.map(function (week) { return stats[week]; })
             .filter(function (item) { return item.hasProduction; })
@@ -544,9 +752,19 @@
     };
     window.renderOperatorDashboard = renderOperatorDashboard;
     window.renderOperatorInputControls = renderInputControls;
+    window.parseOperatorRejectFinalTable = parseRejectFinalTable;
+    window.processOperatorRejectFinalPaste = function () { return processRejectFinalPaste(false); };
+    window.clearOperatorRejectFinalWeek = clearRejectFinalTargetWeek;
+    window.changeOperatorRejectFinalWeek = changeRejectFinalTargetWeek;
+    window.handleOperatorRejectFinalPaste = function () {
+        window.setTimeout(function () { processRejectFinalPaste(false); }, 0);
+    };
     window.getOperatorShareBackupState = function () {
         return {
             weeklyInputs: weeklyInputs,
+            rejectFinalTables: rejectFinalTables,
+            rejectFinalTablesScope: rejectFinalTablesScope,
+            rejectFinalTargetWeek: rejectFinalTargetWeek,
             productionCache: productionCache,
             activeDashboardMode: window.activeDashboardModeForExport || "meeting"
         };
@@ -554,6 +772,9 @@
     window.restoreOperatorShareBackupState = function (state) {
         if (!state) return;
         weeklyInputs = normalizeInputs(state.weeklyInputs);
+        rejectFinalTables = normalizeRejectFinalTables(state.rejectFinalTables);
+        rejectFinalTablesScope = String(state.rejectFinalTablesScope || "");
+        rejectFinalTargetWeek = WEEKS.indexOf(state.rejectFinalTargetWeek) >= 0 ? state.rejectFinalTargetWeek : "w1";
         if (state.productionCache) productionCache = state.productionCache;
         if (state.activeDashboardMode) window.activeDashboardModeForExport = state.activeDashboardMode;
         persistState();
