@@ -4,6 +4,7 @@
 
     const WEEKS = ["w1", "w2", "w3", "w4", "w5"];
     const STATE_KEY = "dashboard_lhpr_operator_inputs_v1";
+    const CONCLUSION_FORMAT_VERSION = 2;
     const MONTHS = {
         JANUARI:1, JAN:1, FEBRUARI:2, FEB:2, MARET:3, MAR:3, APRIL:4, APR:4,
         MEI:5, MAY:5, JUNI:6, JUN:6, JULI:7, JUL:7, AGUSTUS:8, AGU:8, AUG:8,
@@ -64,6 +65,7 @@
                 rejectFinalTablesScope: rejectFinalTablesScope,
                 rejectFinalTargetWeek: rejectFinalTargetWeek,
                 weeklyVisibility: weeklyVisibility,
+                operatorConclusionFormatVersion: CONCLUSION_FORMAT_VERSION,
                 operatorConclusionEdited: operatorConclusionEdited,
                 operatorConclusionOverride: operatorConclusionOverride,
                 productionCache: productionCache
@@ -71,6 +73,12 @@
         } catch (error) {
             console.warn("Data operator tidak dapat disimpan ke localStorage:", error);
         }
+    }
+
+    function restoreConclusionState(source) {
+        const isCurrentFormat = Number(source && source.operatorConclusionFormatVersion) >= CONCLUSION_FORMAT_VERSION;
+        operatorConclusionEdited = isCurrentFormat && !!source.operatorConclusionEdited;
+        operatorConclusionOverride = isCurrentFormat ? String(source.operatorConclusionOverride || "") : "";
     }
 
     function restoreState() {
@@ -83,8 +91,7 @@
                 rejectFinalTablesScope = String(parsed.rejectFinalTablesScope || "");
                 rejectFinalTargetWeek = WEEKS.indexOf(parsed.rejectFinalTargetWeek) >= 0 ? parsed.rejectFinalTargetWeek : "w1";
                 weeklyVisibility = normalizeWeeklyVisibility(parsed.weeklyVisibility, parsed.weeklyDetailsVisible);
-                operatorConclusionEdited = !!parsed.operatorConclusionEdited;
-                operatorConclusionOverride = String(parsed.operatorConclusionOverride || "");
+                restoreConclusionState(parsed);
                 if (parsed.productionCache) productionCache = parsed.productionCache;
             }
         } catch (error) {
@@ -94,8 +101,7 @@
         if (window.operatorShareExportState) {
             weeklyInputs = normalizeInputs(window.operatorShareExportState.weeklyInputs);
             weeklyVisibility = normalizeWeeklyVisibility(window.operatorShareExportState.weeklyVisibility, window.operatorShareExportState.weeklyDetailsVisible);
-            operatorConclusionEdited = !!window.operatorShareExportState.operatorConclusionEdited;
-            operatorConclusionOverride = String(window.operatorShareExportState.operatorConclusionOverride || "");
+            restoreConclusionState(window.operatorShareExportState);
             if (window.operatorShareExportState.productionCache) productionCache = window.operatorShareExportState.productionCache;
             rejectFinalTables = normalizeRejectFinalTables(window.operatorShareExportState.rejectFinalTables);
             rejectFinalTablesScope = String(window.operatorShareExportState.rejectFinalTablesScope || "");
@@ -112,6 +118,8 @@
             if (productionInput && productionInput.value !== "") weeklyInputs[week].productionOverride = productionInput.value;
             if (sortedInput && sortedInput.value !== "") weeklyInputs[week].rejectSorted = sortedInput.value;
         });
+        // Simpan format terbaru; override lama yang berbentuk uraian sudah dikembalikan ke instruksi otomatis.
+        persistState();
     }
 
 
@@ -690,9 +698,9 @@
         const totalRejectCases = selectedStats.reduce(function (sum, item) { return sum + item.cases; }, 0);
         const kpiGrid = document.getElementById("operatorKpiGrid");
         if (kpiGrid) kpiGrid.innerHTML =
-            '<div class="bg-blue-50 rounded-xl border border-blue-200 border-t-4 border-t-[#000C6F] p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Total Produksi</div><div class="text-2xl font-extrabold text-[#000C6F] mt-2">' + (knownProductionWeeks ? fmt(totalProduction) + ' pcs' : 'Belum tersedia') + '</div><div class="text-xs text-slate-500 mt-1">Sumber: Performance Assembly</div></div>' +
-            '<div class="bg-rose-50 rounded-xl border border-rose-200 border-t-4 border-t-rose-500 p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Total Reject QC Final</div><div class="text-2xl font-extrabold text-rose-700 mt-2">' + fmt(totalRejectPcs) + ' pcs</div><div class="text-xs font-semibold text-slate-500 mt-1">' + fmt(totalRejectCases) + ' kasus ditemukan</div></div>' +
-            '<div class="bg-violet-50 rounded-xl border border-violet-200 border-t-4 border-t-violet-500 p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Reject Sudah Disortir</div><div class="text-2xl font-extrabold text-indigo-700 mt-2">' + (sortedStats.length ? fmt(sortedTotal) + ' pcs' : 'Belum diinput') + '</div><div class="text-xs text-slate-500 mt-1">' + sortedStats.length + '/' + selectedStats.length + ' minggu telah diisi</div></div>';
+            '<div class="operator-kpi-card operator-kpi-card--production rounded-xl border p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-600">Total Produksi</div><div class="text-2xl font-extrabold text-[#000C6F] mt-2">' + (knownProductionWeeks ? fmt(totalProduction) + ' pcs' : 'Belum tersedia') + '</div><div class="text-xs text-slate-600 mt-1">Sumber: Performance Assembly</div></div>' +
+            '<div class="operator-kpi-card operator-kpi-card--reject rounded-xl border p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-600">Total Reject QC Final</div><div class="text-2xl font-extrabold text-rose-700 mt-2">' + fmt(totalRejectPcs) + ' pcs</div><div class="text-xs font-semibold text-slate-600 mt-1">' + fmt(totalRejectCases) + ' kasus ditemukan</div></div>' +
+            '<div class="operator-kpi-card operator-kpi-card--sorted rounded-xl border p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-600">Reject Sudah Disortir</div><div class="text-2xl font-extrabold text-indigo-700 mt-2">' + (sortedStats.length ? fmt(sortedTotal) + ' pcs' : 'Belum diinput') + '</div><div class="text-xs text-slate-600 mt-1">' + sortedStats.length + '/' + selectedStats.length + ' minggu telah diisi</div></div>';
 
         let rows = "";
         WEEKS.forEach(function (week) {
@@ -934,15 +942,18 @@
         try {
             // The AI receives only the validated category names. Counts and production figures stay local.
             const actionText = await ai.generateActionText(currentFacts.topDefects);
-            const actionLines = String(actionText).replace(/([.!?])\\s+/g, "$1\\n")
-                .split(/\\r?\\n/).map(function (line) { return line.trim(); }).filter(Boolean);
-            const categoryNames = (Array.isArray(currentFacts.topDefects) ? currentFacts.topDefects : [])
-                .map(function (item) { return String(item.name || "").toUpperCase(); });
-            const finalText = [
-                currentFacts.factsText,
-                categoryNames.length ? "ARAHAN TINDAKAN UNTUK: " + categoryNames.join(", ") : "",
-                actionLines.map(function (line, index) { return (index + 1) + ". " + line; }).join("\\n")
-            ].filter(Boolean).join("\\n\\n");
+            const actionLines = String(actionText).replace(/([.!?])\s+/g, "$1\n")
+                .split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+            const instructionGroups = getOperatorActionInstructions(currentFacts.topDefects);
+            const groupedInstructions = instructionGroups.map(function (group) {
+                return "DITEMUKAN " + group.name + " (" + Number(group.cases).toLocaleString("id-ID") + " KASUS):\n" +
+                    group.instructions.map(function (line, index) { return (index + 1) + ". " + line; }).join("\n");
+            }).join("\n\n");
+            const additionalActions = actionLines.length
+                ? "ARAHAN TAMBAHAN:\n" + actionLines.map(function (line, index) { return (index + 1) + ". " + line; }).join("\n")
+                : "";
+            const finalText = [currentFacts.factsText, groupedInstructions, additionalActions]
+                .filter(Boolean).join("\n\n");
             operatorConclusionOverride = finalText;
             operatorConclusionEdited = true;
             persistState();
@@ -1026,6 +1037,7 @@
             rejectFinalTablesScope: rejectFinalTablesScope,
             rejectFinalTargetWeek: rejectFinalTargetWeek,
             weeklyVisibility: weeklyVisibility,
+            operatorConclusionFormatVersion: CONCLUSION_FORMAT_VERSION,
             operatorConclusionEdited: operatorConclusionEdited,
             operatorConclusionOverride: operatorConclusionOverride,
             productionCache: productionCache,
@@ -1039,8 +1051,7 @@
         rejectFinalTablesScope = String(state.rejectFinalTablesScope || "");
         rejectFinalTargetWeek = WEEKS.indexOf(state.rejectFinalTargetWeek) >= 0 ? state.rejectFinalTargetWeek : "w1";
         weeklyVisibility = normalizeWeeklyVisibility(state.weeklyVisibility, state.weeklyDetailsVisible);
-        operatorConclusionEdited = !!state.operatorConclusionEdited;
-        operatorConclusionOverride = String(state.operatorConclusionOverride || "");
+        restoreConclusionState(state);
         if (state.productionCache) productionCache = state.productionCache;
         if (state.activeDashboardMode) window.activeDashboardModeForExport = state.activeDashboardMode;
         persistState();
