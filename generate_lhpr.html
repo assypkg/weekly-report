@@ -553,8 +553,22 @@
         let currentRekapRow = startRekapDataRow;
         let grandTotalMasalah = {};
 
-        for(let ic in rekap) {
-            let r = rekap[ic];
+        // REKAP FINAL diurutkan berdasarkan persentase reject tertinggi.
+        // REKAP LINE tetap mengikuti urutan data sumber seperti sebelumnya.
+        let rekapEntries = Object.entries(rekap);
+        if (jenis === "Final") {
+            rekapEntries.sort((a, b) => {
+                const rateA = Number(a[1].qtyProduksi) > 0
+                    ? Number(a[1].qtyReject || 0) / Number(a[1].qtyProduksi)
+                    : -Infinity;
+                const rateB = Number(b[1].qtyProduksi) > 0
+                    ? Number(b[1].qtyReject || 0) / Number(b[1].qtyProduksi)
+                    : -Infinity;
+                return rateB - rateA;
+            });
+        }
+
+        for (const [ic, r] of rekapEntries) {
             let valProdRekap = r.qtyProduksi > 0 ? r.qtyProduksi : "";
             
             let pctFormulaRekap = { f: 'IFERROR(C' + currentRekapRow + '/D' + currentRekapRow + ',"")' };
