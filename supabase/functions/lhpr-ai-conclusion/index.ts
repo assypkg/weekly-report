@@ -1,3 +1,4 @@
+// Deployment revision: refresh function deployment after Supabase token permission update.
 const ALLOWED_ORIGINS = new Set([
   "https://assypkg.github.io",
   "http://localhost:5173",
