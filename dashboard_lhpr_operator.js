@@ -901,6 +901,14 @@
         };
         window.__operatorPeriodWrapped = true;
     }
+    if (typeof window.updateWeek === "function" && !window.__operatorWeekWrapped) {
+        const originalWeek = window.updateWeek;
+        window.updateWeek = function (value) {
+            originalWeek.apply(this, arguments);
+            refreshProduction(false);
+        };
+        window.__operatorWeekWrapped = true;
+    }
 
     document.addEventListener("DOMContentLoaded", function () {
         restoreState();
