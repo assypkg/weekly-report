@@ -509,18 +509,26 @@
                     qtyProduksi: 0,
                     details: {},
                     masalahs: {},
-                    nourutSortirStatus: { open: 0, closed: 0 }
+                    nourutSortirStatus: { open: 0, closed: 0 },
+                    qtySudahSortir: 0,
+                    qtyBelumSortir: 0,
+                    qtyStatusTidakTerbaca: 0
                 };
             }
             rekap[ic].qtyReject += baseRejectQty;
             rekap[ic].qtyProduksi += (g.qtyProduksi || 0);
 
-            // Hitung status satu kali per laporan, bukan per baris detail reject.
+            // Status dan jumlah sortir dihitung satu kali per LHPR,
+            // bukan per baris detail reject di dalam LHPR tersebut.
             let normalizedNourutSortir = String(g.nourutSortir || '').trim().toUpperCase();
             if (normalizedNourutSortir === 'OPEN') {
                 rekap[ic].nourutSortirStatus.open += 1;
+                rekap[ic].qtyBelumSortir += (Number(baseRejectQty) || 0);
             } else if (normalizedNourutSortir === 'CLOSED') {
                 rekap[ic].nourutSortirStatus.closed += 1;
+                rekap[ic].qtySudahSortir += (Number(baseRejectQty) || 0);
+            } else {
+                rekap[ic].qtyStatusTidakTerbaca += (Number(baseRejectQty) || 0);
             }
 
             g.defects.forEach(d => {
@@ -652,12 +660,69 @@
         
         mergesRekap.push({ s: { r: grandTotalRowIdx - 1, c: 0 }, e: { r: grandTotalRowIdx - 1, c: 1 } });
         aoaRekap.push(['TOTAL', '', totalQtyRejectFormula, totalQtyProdFormula, totalPctFormulaGrand, '']);
-        
+
         let nItems = Object.keys(rekap).length;
-        
-        aoaRekap.push([]); 
-        aoaRekap.push([]); 
-        
+
+        // Rekap jumlah reject yang sudah dan belum disortir.
+        // Qty dialokasikan berdasarkan status setiap LHPR: Closed = sudah, Open = belum.
+        aoaRekap.push([]);
+        aoaRekap.push([]);
+
+        let sortingTitleRow = aoaRekap.length;
+        mergesRekap.push({ s: { r: sortingTitleRow, c: 0 }, e: { r: sortingTitleRow, c: 5 } });
+        aoaRekap.push(['REKAP QTY HASIL SORTIR', '', '', '', '', '']);
+
+        let sortingHeaderRow = aoaRekap.length;
+        aoaRekap.push([
+            'KODE ITEM',
+            'ITEM NAME',
+            'TOTAL QTY REJECT',
+            'SUDAH SORTIR (CLOSED)',
+            'BELUM SORTIR (OPEN)',
+            'STATUS TIDAK TERBACA'
+        ]);
+
+        let sortingStartRow = aoaRekap.length;
+        for (const [ic, r] of rekapEntries) {
+            aoaRekap.push([
+                ic,
+                r.name,
+                r.qtyReject,
+                r.qtySudahSortir || 0,
+                r.qtyBelumSortir || 0,
+                r.qtyStatusTidakTerbaca || 0
+            ]);
+        }
+        let sortingEndRow = aoaRekap.length - 1;
+        let sortingTotalRow = aoaRekap.length;
+
+        let sortingStartExcelRow = sortingStartRow + 1;
+        let sortingEndExcelRow = sortingEndRow + 1;
+        const sortingSumFormula = (column) => sortingEndRow >= sortingStartRow
+            ? { f: 'SUM(' + column + sortingStartExcelRow + ':' + column + sortingEndExcelRow + ')' }
+            : 0;
+
+        mergesRekap.push({ s: { r: sortingTotalRow, c: 0 }, e: { r: sortingTotalRow, c: 1 } });
+        aoaRekap.push([
+            'TOTAL',
+            '',
+            sortingSumFormula('C'),
+            sortingSumFormula('D'),
+            sortingSumFormula('E'),
+            sortingSumFormula('F')
+        ]);
+
+        let sortingTableStructure = {
+            titleRow: sortingTitleRow,
+            headerRow: sortingHeaderRow,
+            startRow: sortingStartRow,
+            endRow: sortingEndRow,
+            totalRow: sortingTotalRow
+        };
+
+        aoaRekap.push([]);
+        aoaRekap.push([]);
+
         let freqHeaderRow = aoaRekap.length;
         mergesRekap.push({ s: { r: freqHeaderRow, c: 0 }, e: { r: freqHeaderRow, c: 1 } });
         aoaRekap.push(['TOTAL TEMUAN MASALAH (FREKUENSI)', '']);
@@ -741,16 +806,25 @@
             });
         }
 
-        return { data: aoaData, rekap: aoaRekap, nItems: nItems, nMasalah: nMasalah, problemTablesStructure: problemTablesStructure, mergesData: mergesData, mergesRekap: mergesRekap };
+        return {
+            data: aoaData,
+            rekap: aoaRekap,
+            nItems: nItems,
+            nMasalah: nMasalah,
+            sortingTableStructure: sortingTableStructure,
+            problemTablesStructure: problemTablesStructure,
+            mergesData: mergesData,
+            mergesRekap: mergesRekap
+        };
     }
 
-    const applyBordersAndStyle = (ws, isRekap, nItems, nMasalah, problemTablesStructure) => {
+    const applyBordersAndStyle = (ws, isRekap, nItems, nMasalah, sortingTableStructure, problemTablesStructure) => {
         const range = XLSX.utils.decode_range(ws['!ref']);
         
         let t1Header = 2;
         let t1End = t1Header + nItems + 1;
         
-        let t2Title = t1End + 3;
+        let t2Title = sortingTableStructure ? sortingTableStructure.totalRow + 3 : t1End + 3;
         let t2Header = t2Title + 1;
         let t2End = t2Header + nMasalah;
 
@@ -760,7 +834,8 @@
             if (!isRekap && ws[XLSX.utils.encode_cell({c:0, r:R})] && ws[XLSX.utils.encode_cell({c:0, r:R})].v === 'TOTAL') {
                 rowIsTotal = true;
             }
-            if (isRekap && R === t1End) {
+            if (isRekap && (R === t1End ||
+                (sortingTableStructure && R === sortingTableStructure.totalRow))) {
                 rowIsTotal = true;
             }
 
@@ -778,6 +853,16 @@
                     if (R >= t1Header && R <= t1End && C <= 5) applyBorder = true;
                     if (R >= t2Header && R <= t2End && C <= 1) applyBorder = true;
                     if (R === t1Header || R === t2Header) isHeader = true;
+
+                    if (sortingTableStructure &&
+                        R >= sortingTableStructure.titleRow &&
+                        R <= sortingTableStructure.totalRow &&
+                        C <= 5) {
+                        applyBorder = true;
+                    }
+                    if (sortingTableStructure && R === sortingTableStructure.headerRow) {
+                        isHeader = true;
+                    }
 
                     if (problemTablesStructure) {
                         for(let pt of problemTablesStructure) {
@@ -830,6 +915,23 @@
                     }
                 }
                 
+                if (isRekap && sortingTableStructure && R === sortingTableStructure.titleRow && C === 0) {
+                    if(!cell) { ws[cellRef] = {t: 's', v: ''}; cell = ws[cellRef]; }
+                    if(!cell.s) cell.s = {};
+                    cell.s.font = { name: "Arial", sz: 11, bold: true, color: { rgb: "0A2540" } };
+                }
+
+                if (isRekap && sortingTableStructure &&
+                    R >= sortingTableStructure.startRow &&
+                    R <= sortingTableStructure.totalRow &&
+                    cell) {
+                    if (C >= 2 && C <= 5) {
+                        cell.z = '#,##0';
+                        if(!cell.s) cell.s = {};
+                        cell.s.alignment = { horizontal: "center", vertical: "center" };
+                    }
+                }
+
                 if (isRekap && R === t2Title && C === 0) {
                     if(!cell) { ws[cellRef] = {t: 's', v: ''}; cell = ws[cellRef]; }
                     if(!cell.s) cell.s = {};
@@ -889,8 +991,8 @@
             if(sheets.mergesData && sheets.mergesData.length > 0) wsData['!merges'] = sheets.mergesData;
             if(sheets.mergesRekap && sheets.mergesRekap.length > 0) wsRekap['!merges'] = sheets.mergesRekap;
             
-            applyBordersAndStyle(wsData, false, sheets.nItems, sheets.nMasalah, sheets.problemTablesStructure);
-            applyBordersAndStyle(wsRekap, true, sheets.nItems, sheets.nMasalah, sheets.problemTablesStructure);
+            applyBordersAndStyle(wsData, false, sheets.nItems, sheets.nMasalah, null, sheets.problemTablesStructure);
+            applyBordersAndStyle(wsRekap, true, sheets.nItems, sheets.nMasalah, sheets.sortingTableStructure, sheets.problemTablesStructure);
             
             wsData['!cols'] = [
                 {wch: 12}, {wch: 5}, {wch: 10}, {wch: 12}, {wch: 15}, {wch: 35}, 
@@ -900,7 +1002,7 @@
             ];
             
             wsRekap['!cols'] = [
-                {wch: 18}, {wch: 48}, {wch: 18}, {wch: 22}, {wch: 12}, {wch: 24}
+                {wch: 18}, {wch: 48}, {wch: 20}, {wch: 24}, {wch: 24}, {wch: 24}
             ];
 
             XLSX.utils.book_append_sheet(wb, wsData, sheetNameData);
