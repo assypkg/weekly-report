@@ -5,16 +5,16 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const CATEGORY_GUIDANCE: Record<string, string> = {
-  "FOREIGN MATERIAL": "Jaga kebersihan produk dan area kerja. Periksa agar tidak ada benda asing sebelum produk diteruskan.",
-  "GORES/GOMPEL": "Hindari gesekan dan benturan saat mengambil, memindahkan, dan menyusun produk.",
-  "BAD INSTALLATION": "Pastikan setiap komponen terpasang tepat, rapat, lurus, dan tidak miring.",
-  "BERCAK": "Periksa permukaan produk dan jaga agar tidak terkena noda atau kotoran.",
-  "KOTOR LEM": "Periksa jumlah dan posisi lem agar tidak berlebih atau mengenai permukaan produk.",
-  "BINTIK HITAM/BASAH": "Periksa kebersihan dan kondisi visual permukaan produk sebelum diteruskan.",
-  "COATING": "Periksa hasil coating secara merata dan pastikan tidak ada bagian yang terlewat.",
-  "FLASH/GATE": "Periksa sisa material pada area gate dan pastikan hasil trimming rapi.",
-  "KANGO": "Periksa bentuk dan kondisi komponen sebelum proses berikutnya.",
-  "COLOR DIFFERENCE": "Bandingkan warna produk dengan standar dan pisahkan produk yang tidak sesuai."
+  "FOREIGN MATERIAL": "Cegah benda asing pada produk. Periksa kebersihan area, peralatan, produk, dan lakukan line clearance sebelum produksi.",
+  "GORES/GOMPEL": "Cegah gores dan gompel. Periksa visual sesuai limit board QC serta hindari benturan dan gesekan selama handling.",
+  "BAD INSTALLATION": "Cegah kesalahan pemasangan. Pastikan posisi, arah, kerapatan, kelurusan, dan hasil pemasangan komponen sesuai standar.",
+  "BERCAK": "Cegah bercak pada permukaan. Jaga kebersihan tangan, alat bantu, tray, area kerja, dan permukaan produk.",
+  "KOTOR LEM": "Cegah lem berlebih atau mengenai area yang tidak semestinya. Periksa jumlah, posisi aplikasi, dan hasil proses lem.",
+  "BINTIK HITAM/BASAH": "Periksa kebersihan dan kondisi visual permukaan produk, tray, serta alat bantu dari kotoran atau cairan.",
+  "COATING": "Periksa hasil coating secara merata pada seluruh permukaan sesuai standar visual.",
+  "FLASH/GATE": "Periksa area gate dan hasil trimming. Pastikan tidak ada sisa material dan permukaan produk tidak rusak.",
+  "KANGO": "Periksa bentuk dan kondisi komponen sebelum dirakit serta pastikan sesuai standar visual.",
+  "COLOR DIFFERENCE": "Bandingkan warna produk dengan standar atau limit sample QC pada kondisi pencahayaan yang sesuai."
 };
 
 function jsonResponse(body: unknown, status: number, headers: HeadersInit = {}) {
@@ -53,7 +53,7 @@ function getServiceRoleKey(): string {
   if (direct) return direct;
   try {
     const parsed = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
-    if (parsed && typeof parsed.default === "string") return parsed.default;
+    if (typeof parsed.default === "string") return parsed.default;
   } catch (_) {}
   return "";
 }
@@ -108,8 +108,7 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: "Format permintaan tidak valid." }, 400, corsHeaders);
   }
 
-  // The model receives category names only. Counts, rates, quantities and production totals
-  // remain exclusively in the dashboard and are never sent to the language model.
+  // Only preselected category names are sent to AI. All counts and report figures stay in the dashboard.
   const rawCategories = Array.isArray(body?.categories) ? body.categories : [];
   const categories = [...new Set(rawCategories
     .filter((value: unknown): value is string => typeof value === "string")
@@ -126,24 +125,19 @@ Deno.serve(async (request: Request) => {
     || "unknown";
   const ipHash = await sha256(clientIp + "|" + (Deno.env.get("LHPR_RATE_LIMIT_SALT") || "lhpr-ai"));
 
-  // A persistent daily budget prevents an exposed public-page endpoint from being called without limit.
-  const budgetResponse = await fetch(
-    supabaseUrl + "/rest/v1/rpc/consume_lhpr_ai_budget",
-    {
-      method: "POST",
-      headers: {
-        "apikey": serviceRoleKey,
-        "Authorization": "Bearer " + serviceRoleKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ p_ip_hash: ipHash, p_daily_limit: 25 }),
+  const budgetResponse = await fetch(supabaseUrl + "/rest/v1/rpc/consume_lhpr_ai_budget", {
+    method: "POST",
+    headers: {
+      "apikey": serviceRoleKey,
+      "Authorization": "Bearer " + serviceRoleKey,
+      "Content-Type": "application/json",
     },
-  );
+    body: JSON.stringify({ p_ip_hash: ipHash, p_daily_limit: 25 }),
+  });
   if (!budgetResponse.ok) {
     return jsonResponse({ error: "Pemeriksaan batas penggunaan AI gagal. Gunakan kesimpulan otomatis." }, 503, corsHeaders);
   }
-  const withinBudget = await budgetResponse.json();
-  if (withinBudget !== true) {
+  if (await budgetResponse.json() !== true) {
     return jsonResponse({ error: "Batas penyusunan AI harian tercapai. Kesimpulan otomatis tetap tersedia." }, 429, corsHeaders);
   }
 
@@ -151,6 +145,15 @@ Deno.serve(async (request: Request) => {
     category,
     actionGuidance: CATEGORY_GUIDANCE[category],
   }));
+  const categorySchema = {
+    type: "object",
+    properties: {
+      category: { type: "string", enum: categories },
+      instructions: { type: "array", items: { type: "string" } },
+    },
+    required: ["category", "instructions"],
+    additionalProperties: false,
+  };
 
   const model = Deno.env.get("OPENAI_MODEL") || "gpt-6.3-astra";
   const aiResponse = await fetch("https://api.openai.com/v1/responses", {
@@ -161,16 +164,17 @@ Deno.serve(async (request: Request) => {
     },
     body: JSON.stringify({
       model,
-      max_output_tokens: 140,
+      max_output_tokens: 650,
       input: [
         {
           role: "system",
           content: [
-            "Anda hanya bertugas menyusun kalimat bahasa Indonesia untuk operator produksi.",
-            "Aplikasi telah menentukan jenis reject yang benar. Anda DILARANG menentukan, menambah, menghapus, mengurutkan, atau menafsirkan kategori reject.",
-            "Gunakan hanya kategori dan arahan tindakan yang diberikan. Jangan menambahkan jenis reject lain, angka, jumlah kasus, persentase, jumlah pcs, nama produk, atau dugaan penyebab.",
-            "Susun 1 sampai 2 kalimat singkat, langsung, sopan, dan mudah dipahami pembaca dengan pendidikan SMP/SMA.",
-            "Berikan arahan tindakan yang bisa dilakukan operator. Jangan menyalahkan individu.",
+            "Anda menyusun instruksi tindakan QC Final untuk operator assembly kosmetik.",
+            "Buat satu kelompok instruksi untuk setiap kategori yang diberikan, tanpa mengubah nama atau urutannya.",
+            "Setiap kategori harus memiliki tepat empat instruksi bernomor ketika ditampilkan oleh aplikasi; keluarkan teks instruksinya saja sebagai empat elemen array.",
+            "Gunakan bahasa Indonesia sederhana yang mudah dipahami operator lulusan SMP/SMA, kalimat singkat, spesifik, dan berupa tindakan yang dapat dilakukan.",
+            "Gunakan hanya konteks arahan yang diberikan. Jangan mengarang mesin, parameter proses, standar angka, limit, penyebab, atau prosedur yang tidak disebutkan.",
+            "Jangan menyalahkan individu. Jangan menulis angka, jumlah kasus, persentase, jumlah pcs, atau nama produk.",
             "Keluarkan hanya JSON sesuai skema."
           ].join(" "),
         },
@@ -182,12 +186,17 @@ Deno.serve(async (request: Request) => {
       text: {
         format: {
           type: "json_schema",
-          name: "lhpr_operator_action_text",
+          name: "lhpr_operator_action_groups",
           strict: true,
           schema: {
             type: "object",
-            properties: { actionText: { type: "string" } },
-            required: ["actionText"],
+            properties: {
+              actionGroups: {
+                type: "array",
+                items: categorySchema,
+              },
+            },
+            required: ["actionGroups"],
             additionalProperties: false,
           },
         },
@@ -196,7 +205,7 @@ Deno.serve(async (request: Request) => {
   });
 
   if (!aiResponse.ok) {
-    return jsonResponse({ error: "AI tidak dapat menyusun kalimat saat ini. Kesimpulan otomatis tetap tersedia." }, 502, corsHeaders);
+    return jsonResponse({ error: "AI tidak dapat menyusun instruksi saat ini. Kesimpulan otomatis tetap tersedia." }, 502, corsHeaders);
   }
 
   const aiData = await aiResponse.json();
@@ -207,19 +216,26 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: "Jawaban AI tidak sesuai format. Gunakan kesimpulan otomatis." }, 502, corsHeaders);
   }
 
-  const actionText = String(parsed?.actionText || "").trim();
-  if (!actionText || actionText.length > 500 || /\d|%/.test(actionText)) {
-    return jsonResponse({ error: "Jawaban AI tidak lolos validasi isi. Gunakan kesimpulan otomatis." }, 502, corsHeaders);
+  const groups = Array.isArray(parsed?.actionGroups) ? parsed.actionGroups : [];
+  if (groups.length !== categories.length) {
+    return jsonResponse({ error: "AI tidak menghasilkan seluruh kategori. Gunakan kesimpulan otomatis." }, 502, corsHeaders);
   }
 
-  // Reject output that introduces another known reject category.
-  const normalizedOutput = actionText.toUpperCase();
-  const introducedCategory = Object.keys(CATEGORY_GUIDANCE).find((category) =>
-    normalizedOutput.includes(category) && !categories.includes(category)
-  );
-  if (introducedCategory) {
-    return jsonResponse({ error: "Jawaban AI menambahkan kategori yang tidak ada pada data. Gunakan kesimpulan otomatis." }, 502, corsHeaders);
+  const validatedGroups: Array<{ category: string; instructions: string[] }> = [];
+  for (let index = 0; index < categories.length; index++) {
+    const group = groups[index];
+    const instructions = Array.isArray(group?.instructions) ? group.instructions : [];
+    if (group?.category !== categories[index] || instructions.length !== 4 ||
+        instructions.some((line: unknown) =>
+          typeof line !== "string" || !line.trim() || line.length > 220 || /\d|%/.test(line)
+        )) {
+      return jsonResponse({ error: "Instruksi AI tidak lolos validasi. Gunakan kesimpulan otomatis." }, 502, corsHeaders);
+    }
+    validatedGroups.push({
+      category: categories[index],
+      instructions: instructions.map((line: string) => line.trim()),
+    });
   }
 
-  return jsonResponse({ actionText, source: "ai-wording-only" }, 200, corsHeaders);
+  return jsonResponse({ actionGroups: validatedGroups, source: "ai-instructions-by-category" }, 200, corsHeaders);
 });
