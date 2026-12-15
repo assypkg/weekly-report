@@ -224,22 +224,24 @@
             return;
         }
         const body = record.rows.map(function (row) {
-            return '<tr class="border-b border-slate-200 hover:bg-slate-50">' +
-                '<td class="px-3 py-2 text-[11px] font-semibold text-slate-700 whitespace-nowrap">' + escapeHtmlText(row.code) + '</td>' +
-                '<td class="px-3 py-2 text-xs text-slate-700 min-w-[240px]">' + escapeHtmlText(row.name) + '</td>' +
-                '<td class="px-3 py-2 text-right font-bold text-rose-700 whitespace-nowrap">' + row.rejectQty.toLocaleString("id-ID") + '</td>' +
-                '<td class="px-3 py-2 text-right font-semibold text-slate-700 whitespace-nowrap">' + row.productionQty.toLocaleString("id-ID") + '</td>' +
-                '<td class="px-3 py-2 text-right font-semibold text-slate-600 whitespace-nowrap">' + row.percentage.toFixed(2).replace(".", ",") + '%</td>' +
-                '<td class="px-3 py-2 text-center font-semibold text-slate-700 whitespace-nowrap">' + escapeHtmlText(row.lhpr || "—") + '</td>' +
+            return '<tr class="operator-reject-final-row">' +
+                '<td class="operator-reject-final-cell operator-reject-final-code">' + escapeHtmlText(row.code) + '</td>' +
+                '<td class="operator-reject-final-cell operator-reject-final-name">' + escapeHtmlText(row.name) + '</td>' +
+                '<td class="operator-reject-final-cell operator-reject-final-number operator-reject-final-reject">' + row.rejectQty.toLocaleString("id-ID") + '</td>' +
+                '<td class="operator-reject-final-cell operator-reject-final-number">' + row.productionQty.toLocaleString("id-ID") + '</td>' +
+                '<td class="operator-reject-final-cell operator-reject-final-number operator-reject-final-percent">' + row.percentage.toFixed(2).replace(".", ",") + '%</td>' +
+                '<td class="operator-reject-final-cell operator-reject-final-lhpr">' + escapeHtmlText(row.lhpr || "—") + '</td>' +
                 '</tr>';
         }).join("");
         const fmt = function (value) { return Number(value || 0).toLocaleString("id-ID"); };
         container.innerHTML =
             '<div class="mb-2 flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-bold text-slate-500">DATA UNTUK ' + week.toUpperCase() + '</span><span class="text-[9px] text-slate-400">' + record.rows.length + ' item • ' + (record.importedAt ? new Date(record.importedAt).toLocaleString("id-ID") : "Data tersimpan") + '</span></div>' +
-            '<div class="overflow-x-auto"><table class="w-full min-w-[900px] border-collapse text-xs">' +
-            '<thead class="bg-slate-900 text-white"><tr><th class="px-3 py-2 text-left">KODE ITEM</th><th class="px-3 py-2 text-left">ITEM NAME</th><th class="px-3 py-2 text-right">QTY REJECT</th><th class="px-3 py-2 text-right">QTY HASIL PRODUKSI</th><th class="px-3 py-2 text-right">%</th><th class="px-3 py-2 text-center">LHPR</th></tr></thead>' +
+            '<div class="operator-reject-final-scroll overflow-x-auto rounded-lg border border-slate-300">' +
+            '<table class="operator-reject-final-table w-full min-w-[900px] text-xs">' +
+            '<colgroup><col style="width:16%"><col style="width:36%"><col style="width:12%"><col style="width:15%"><col style="width:8%"><col style="width:13%"></colgroup>' +
+            '<thead><tr><th class="operator-reject-final-head text-left">KODE ITEM</th><th class="operator-reject-final-head text-left">ITEM NAME</th><th class="operator-reject-final-head text-right">QTY<br>REJECT</th><th class="operator-reject-final-head text-right">QTY HASIL<br>PRODUKSI</th><th class="operator-reject-final-head text-right">%</th><th class="operator-reject-final-head text-center">LHPR</th></tr></thead>' +
             '<tbody>' + body + '</tbody>' +
-            '<tfoot class="bg-emerald-50 border-t-2 border-slate-300 font-extrabold"><tr><td colspan="2" class="px-3 py-2 text-center">TOTAL</td><td class="px-3 py-2 text-right text-rose-700">' + fmt(record.totalReject) + '</td><td class="px-3 py-2 text-right">' + fmt(record.totalProduction) + '</td><td class="px-3 py-2 text-right">' + record.totalPercentage.toFixed(2).replace(".", ",") + '%</td><td class="px-3 py-2 text-center">—</td></tr></tfoot>' +
+            '<tfoot><tr><td colspan="2" class="operator-reject-final-total text-center">TOTAL</td><td class="operator-reject-final-total operator-reject-final-number operator-reject-final-reject">' + fmt(record.totalReject) + '</td><td class="operator-reject-final-total operator-reject-final-number">' + fmt(record.totalProduction) + '</td><td class="operator-reject-final-total operator-reject-final-number">' + record.totalPercentage.toFixed(2).replace(".", ",") + '%</td><td class="operator-reject-final-total text-center">—</td></tr></tfoot>' +
             '</table></div>';
     }
     function updateRejectFinalPasteStatus(message, isError) {
