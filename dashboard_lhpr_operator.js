@@ -581,7 +581,6 @@
         if (WEEKS.indexOf(week) < 0) return;
         if (key !== "productionOverride" && key !== "rejectPcsOverride" && key !== "rejectSorted") return;
         weeklyInputs = normalizeInputs(weeklyInputs);
-        weeklyInputs = normalizeInputs(weeklyInputs);
         weeklyInputs[week][key] = String(value == null ? "" : value);
         persistState();
         renderOperatorDashboard();
