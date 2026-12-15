@@ -319,27 +319,37 @@
         #operatorShareArea [data-lhpr-role="content"], #captureArea [data-lhpr-role="content"] { font-size:var(--lhpr-content-pt,12pt)!important; }
         .point-block-hidden { display: none !important; }
 
-        /* KPI Share ke Operator: tiga latar pastel berbeda, tetap lembut dan kontras. */
+        /* KPI Share ke Operator: gradasi cerah-tegas dengan teks putih berkontras tinggi. */
         #operatorKpiGrid .operator-kpi-card {
             min-width: 0;
             border-width: 1px !important;
             border-top-width: 5px !important;
             border-radius: 14px;
+            color: #ffffff !important;
+            box-shadow: 0 5px 14px rgba(15, 23, 42, .12) !important;
+        }
+        #operatorKpiGrid .operator-kpi-card > div:first-child,
+        #operatorKpiGrid .operator-kpi-card > div:last-child {
+            color: rgba(255, 255, 255, .92) !important;
+        }
+        #operatorKpiGrid .operator-kpi-card > div:nth-child(2) {
+            color: #ffffff !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, .16);
         }
         #operatorKpiGrid .operator-kpi-card--production {
-            background-color: #eaf1ff !important;
-            border-color: #c8d7f4 !important;
-            border-top-color: #000C6F !important;
+            background: linear-gradient(120deg, #5969f3 0%, #000C6F 100%) !important;
+            border-color: #7785f5 !important;
+            border-top-color: #a5b4fc !important;
         }
         #operatorKpiGrid .operator-kpi-card--reject {
-            background-color: #fff0f1 !important;
-            border-color: #f4cbd1 !important;
-            border-top-color: #e24b63 !important;
+            background: linear-gradient(120deg, #ff7568 0%, #a52a2a 100%) !important;
+            border-color: #f59a91 !important;
+            border-top-color: #ffc0b8 !important;
         }
         #operatorKpiGrid .operator-kpi-card--sorted {
-            background-color: #f1edff !important;
-            border-color: #d8cff5 !important;
-            border-top-color: #7762c8 !important;
+            background: linear-gradient(120deg, #10b981 0%, #0f766e 100%) !important;
+            border-color: #5eead4 !important;
+            border-top-color: #a7f3d0 !important;
         }
 
         /* Kesimpulan Share ke Operator: instruksi harus jelas terbaca di layar dan PDF. */
