@@ -27,6 +27,7 @@
     let rejectFinalTables = defaultRejectFinalTables();
     let rejectFinalTablesScope = "";
     let rejectFinalTargetWeek = "w1";
+    let weeklyDetailsVisible = true;
     let productionCache = { plantKey: "", periodKey: "", weekTotals: {}, status: "Belum diperiksa" };
 
     function normalizeInputs(source) {
@@ -49,6 +50,7 @@
                 rejectFinalTables: rejectFinalTables,
                 rejectFinalTablesScope: rejectFinalTablesScope,
                 rejectFinalTargetWeek: rejectFinalTargetWeek,
+                weeklyDetailsVisible: weeklyDetailsVisible,
                 productionCache: productionCache
             }));
         } catch (error) {
@@ -65,6 +67,7 @@
                 rejectFinalTables = normalizeRejectFinalTables(parsed.rejectFinalTables);
                 rejectFinalTablesScope = String(parsed.rejectFinalTablesScope || "");
                 rejectFinalTargetWeek = WEEKS.indexOf(parsed.rejectFinalTargetWeek) >= 0 ? parsed.rejectFinalTargetWeek : "w1";
+                if (typeof parsed.weeklyDetailsVisible === "boolean") weeklyDetailsVisible = parsed.weeklyDetailsVisible;
                 if (parsed.productionCache) productionCache = parsed.productionCache;
             }
         } catch (error) {
@@ -73,6 +76,7 @@
 
         if (window.operatorShareExportState) {
             weeklyInputs = normalizeInputs(window.operatorShareExportState.weeklyInputs);
+            if (typeof window.operatorShareExportState.weeklyDetailsVisible === "boolean") weeklyDetailsVisible = window.operatorShareExportState.weeklyDetailsVisible;
             if (window.operatorShareExportState.productionCache) productionCache = window.operatorShareExportState.productionCache;
             rejectFinalTables = normalizeRejectFinalTables(window.operatorShareExportState.rejectFinalTables);
             rejectFinalTablesScope = String(window.operatorShareExportState.rejectFinalTablesScope || "");
@@ -501,6 +505,8 @@
                 '</div></div>';
         });
         container.innerHTML = html;
+        const weeklyVisibilityToggle = document.getElementById("operatorShowWeeklyDetails");
+        if (weeklyVisibilityToggle) weeklyVisibilityToggle.checked = weeklyDetailsVisible;
         const targetSelect = document.getElementById("operatorRejectFinalWeek");
         if (targetSelect) targetSelect.value = rejectFinalTargetWeek;
         renderRejectFinalTable();
@@ -576,29 +582,13 @@
                 '<td class="px-3 py-2.5 text-right font-semibold text-slate-600">' + rateText + '</td></tr>';
         });
         const body = document.getElementById("operatorWeeklyTable");
-        if (body) body.innerHTML = rows;
+        if (body) {
+            body.innerHTML = rows;
+            body.classList.toggle("hidden", !weeklyDetailsVisible);
+        }
         const weeklyToggle = document.getElementById("operatorShowWeeklyDetails");
-        if (body && weeklyToggle) body.classList.toggle("hidden", !weeklyToggle.checked);
+        if (weeklyToggle) weeklyToggle.checked = weeklyDetailsVisible;
         renderRejectFinalTable();
-
-        const allProduction = WEEKS.map(function (week) { return stats[week]; })
-            .filter(function (item) { return item.hasProduction; })
-            .reduce(function (sum, item) { return sum + item.production; }, 0);
-        const allCases = WEEKS.reduce(function (sum, week) { return sum + stats[week].cases; }, 0);
-        const allRejectPcs = WEEKS.reduce(function (sum, week) { return sum + stats[week].pcs; }, 0);
-        const allSortedStats = WEEKS.map(function (week) { return stats[week]; }).filter(function (item) { return item.hasSorted; });
-        const allSorted = allSortedStats.reduce(function (sum, item) { return sum + item.sorted; }, 0);
-        const allRemaining = allSortedStats.reduce(function (sum, item) { return sum + item.remaining; }, 0);
-        const totalRate = allProduction > 0 ? (allRejectPcs / allProduction) * 100 : null;
-        const foot = document.getElementById("operatorWeeklyTableFoot");
-        if (foot) foot.innerHTML =
-            '<tr><td class="px-3 py-3">TOTAL W1–W5</td>' +
-            '<td class="px-3 py-3 text-right">' + fmt(allProduction) + ' pcs</td>' +
-            '<td class="px-3 py-3 text-right">' + fmt(allCases) + ' kasus</td>' +
-            '<td class="px-3 py-3 text-right text-rose-700">' + fmt(allRejectPcs) + ' pcs</td>' +
-            '<td class="px-3 py-3 text-right text-indigo-700">' + (allSortedStats.length ? fmt(allSorted) + " pcs" : "Belum diinput") + '</td>' +
-            '<td class="px-3 py-3 text-right">' + (allSortedStats.length ? fmt(allRemaining) + " pcs" : "—") + '</td>' +
-            '<td class="px-3 py-3 text-right">' + (totalRate === null ? "—" : totalRate.toFixed(2).replace(".", ",") + "%") + '</td></tr>';
 
         const conclusionNode = document.getElementById("operatorConclusionText");
         if (conclusionNode) conclusionNode.textContent = totalRejectPcs > 0
@@ -738,7 +728,14 @@
         renderOperatorDashboard();
     };
     window.renderOperatorDashboard = renderOperatorDashboard;
-    window.toggleOperatorWeeklyDetails = function(show) { const body=document.getElementById("operatorWeeklyTable"); if(body)body.classList.toggle("hidden",!show); };
+    window.toggleOperatorWeeklyDetails = function(show) {
+        weeklyDetailsVisible = !!show;
+        const body = document.getElementById("operatorWeeklyTable");
+        if (body) body.classList.toggle("hidden", !weeklyDetailsVisible);
+        const toggle = document.getElementById("operatorShowWeeklyDetails");
+        if (toggle) toggle.checked = weeklyDetailsVisible;
+        persistState();
+    };
     window.renderOperatorInputControls = renderInputControls;
     window.parseOperatorRejectFinalTable = parseRejectFinalTable;
     window.processOperatorRejectFinalPaste = function () { return processRejectFinalPaste(false); };
@@ -753,6 +750,7 @@
             rejectFinalTables: rejectFinalTables,
             rejectFinalTablesScope: rejectFinalTablesScope,
             rejectFinalTargetWeek: rejectFinalTargetWeek,
+            weeklyDetailsVisible: weeklyDetailsVisible,
             productionCache: productionCache,
             activeDashboardMode: window.activeDashboardModeForExport || "meeting"
         };
@@ -763,6 +761,7 @@
         rejectFinalTables = normalizeRejectFinalTables(state.rejectFinalTables);
         rejectFinalTablesScope = String(state.rejectFinalTablesScope || "");
         rejectFinalTargetWeek = WEEKS.indexOf(state.rejectFinalTargetWeek) >= 0 ? state.rejectFinalTargetWeek : "w1";
+        if (typeof state.weeklyDetailsVisible === "boolean") weeklyDetailsVisible = state.weeklyDetailsVisible;
         if (state.productionCache) productionCache = state.productionCache;
         if (state.activeDashboardMode) window.activeDashboardModeForExport = state.activeDashboardMode;
         persistState();
