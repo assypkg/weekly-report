@@ -1,7 +1,7 @@
 /*
  * Public browser configuration only.
  * The Supabase publishable key is intended for browser use.
- * Never put OPENAI_API_KEY or SUPABASE_SERVICE_ROLE_KEY in this file.
+ * Provider API keys (Groq or otherwise) and SUPABASE_SERVICE_ROLE_KEY must never be placed in this file.
  */
 window.LHPR_AI_CONFIG = window.LHPR_AI_CONFIG || {
   supabaseUrl: "https://wcsjjdzxnwhzqkqninky.supabase.co",
