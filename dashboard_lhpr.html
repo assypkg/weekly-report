@@ -8,7 +8,7 @@
     <link rel="apple-touch-icon" href="97799.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
@@ -32,7 +32,12 @@
     </style>
 
     <style>
-        body { font-family: 'Montserrat', sans-serif; }
+        body { font-family: var(--lhpr-font-family, 'Montserrat', sans-serif); }
+        #captureArea, #operatorShareArea,
+        #captureArea *:not(svg), #operatorShareArea *:not(svg),
+        #captureArea svg text, #operatorShareArea svg text {
+            font-family: var(--lhpr-font-family, 'Montserrat', sans-serif) !important;
+        }
         h1, .font-main-title { font-weight: 700 !important; }
         h2, .font-section-header { font-weight: 600 !important; }
         p.text-xs, p.text-\[10px\], .font-subtitle, .font-code-item { font-weight: 500 !important; }
@@ -46,7 +51,7 @@
         /* OPTIMALISASI CETAK PDF AGAR PRESISI & TANPA RUANG MUBAZIR */
         @media print {
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            aside, button, input, select, textarea, label, #btnShowSidebar, .no-print { display: none !important; }
+            aside, button, input, select, textarea, label, #btnShowSidebar, .no-print, #operatorAiConclusionStatus { display: none !important; }
             body, html { height: auto !important; overflow: visible !important; background-color: white !important; font-size: calc(11px * var(--lhpr-font-scale, 1)) !important; width: 100% !important; }
             .flex.h-screen { display: block !important; height: auto !important; overflow: visible !important; width: 100% !important; }
             main { padding: 0 !important; margin: 0 !important; overflow: visible !important; height: auto !important; width: 100% !important; max-width: 100% !important; display: block !important; background: transparent !important; }
@@ -382,6 +387,15 @@
                         </div>
                         <span id="dashboardFontSizeValue" class="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-extrabold text-indigo-800">100%</span>
                     </div>
+                    <label class="block text-[10px] text-slate-600">Jenis Font Dashboard
+                        <select id="dashboardFontFamily" onchange="setDashboardFontFamily(this.value)" class="mt-1 w-full rounded border border-slate-300 bg-white p-2 text-xs">
+                            <option value="inter">Inter</option>
+                            <option value="montserrat" selected>Montserrat (Default)</option>
+                            <option value="arial">Arial</option>
+                            <option value="calibri">Calibri</option>
+                            <option value="times">Times New Roman</option>
+                        </select>
+                    </label>
                     <div class="flex items-center gap-2">
                         <button id="dashboardFontSizeDecrease" type="button" onclick="adjustDashboardFontSize(-1)" aria-label="Perkecil ukuran huruf" class="w-9 h-9 rounded-lg border border-slate-300 bg-slate-50 text-lg font-extrabold text-slate-700 hover:bg-slate-100">−</button>
                         <input id="dashboardFontSizeRange" type="range" min="75" max="150" step="5" value="100" oninput="setDashboardFontScale(this.value)" aria-label="Ukuran huruf dashboard" class="flex-1 accent-indigo-700">
@@ -2645,6 +2659,6 @@ function renderRekapProdukSection(tableNumber, data, tone) {
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai_config.js?v=ai-conclusion-config-1215"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai.js?v=ai-conclusion-client-1215"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=ai-conclusion-integration-1215"></script>
-    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_fontsize.js?v=pt-1215"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_fontsize.js?v=font-family-inter-times-1215"></script>
 </body>
 </html>
