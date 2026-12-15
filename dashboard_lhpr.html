@@ -243,6 +243,27 @@
                 </button>
             </div>
             
+            <!-- BACKUP & PEMULIHAN DATA — SELALU TERLIHAT DI ATAS PANEL -->
+            <section id="backupPanelPinned" class="mx-3 mt-3 mb-2 flex-shrink-0 sticky top-0 z-40 rounded-xl border border-emerald-200 bg-white shadow-md overflow-hidden">
+                <div class="px-3 py-2.5 bg-emerald-100 flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4 text-emerald-800"></i>
+                    <span class="text-xs font-extrabold text-emerald-900">Backup & Pemulihan Data (JSON)</span>
+                </div>
+                <div class="p-2.5 bg-white">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="downloadBackup()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg transition-colors text-xs flex items-center justify-center space-x-1.5 shadow-sm">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Backup JSON</span>
+                        </button>
+                        <label class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2 rounded-lg transition-colors text-xs flex items-center justify-center space-x-1.5 cursor-pointer shadow-sm">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>Upload JSON</span>
+                            <input type="file" id="uploadJsonInput" accept=".json" onchange="uploadBackup(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </section>
+
             <div class="p-3 space-y-2.5 flex-1 text-sm overflow-y-auto bg-slate-50">
                 
                 <!-- FOLDER 1: PENGATURAN HEADER & KPI -->
@@ -433,26 +454,7 @@
                     </div>
                 </div>
 
-                <!-- FOLDER 3: BACKUP & PEMULIHAN DATA -->
-                <div class="rounded-xl border border-emerald-200 overflow-hidden shadow-sm bg-white">
-                    <button onclick="toggleFolder('folderBackup')" class="w-full p-3 bg-emerald-100 hover:bg-emerald-200 font-semibold text-xs text-emerald-900 flex items-center justify-between transition-colors">
-                        <span class="flex items-center space-x-2"><i data-lucide="database" class="w-4 h-4 text-emerald-700"></i><span>Backup & Pemulihan Data (JSON)</span></span>
-                        <i data-lucide="chevron-down" id="chev_folderBackup" class="w-4 h-4 transition-transform duration-200 transform rotate-180"></i>
-                    </button>
-                    <div id="folderBackup" class="p-3 bg-white border-t border-emerald-100">
-                        <div class="grid grid-cols-2 gap-2">
-                            <button onclick="downloadBackup()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-1.5 rounded transition-colors text-xs flex items-center justify-center space-x-1 shadow-sm">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                                <span>Backup JSON</span>
-                            </button>
-                            <label class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-1.5 rounded transition-colors text-xs flex items-center justify-center space-x-1 cursor-pointer shadow-sm">
-                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                                <span>Upload JSON</span>
-                                <input type="file" id="uploadJsonInput" accept=".json" onchange="uploadBackup(event)" class="hidden">
-                            </label>
-                        </div>
-                    </div>
-                </div>
+
 
                 <div class="rounded-xl border border-indigo-200 overflow-hidden shadow-sm bg-white">
                     <button onclick="toggleFolder('folderOperatorShare')" class="w-full p-3 bg-indigo-50 hover:bg-indigo-100 font-semibold text-xs text-indigo-950 flex items-center justify-between transition-colors"><span class="flex items-center space-x-2"><i data-lucide="users" class="w-4 h-4 text-indigo-700"></i><span>Data Operator: Produksi & Sortir</span></span><i data-lucide="chevron-down" id="chev_folderOperatorShare" class="w-4 h-4 transition-transform duration-200 transform"></i></button>
