@@ -387,6 +387,22 @@
         
         let data = [];
         let currentReport = null;
+
+        // Temukan kolom status berdasarkan nama header, bukan nomor kolom tetap.
+        // Ini menjaga pembacaan tetap benar ketika urutan kolom export ERP berubah.
+        let nourutSortirColumnIndex = -1;
+        for (let headerRowIndex = 0; headerRowIndex < Math.min(rows.length, 15); headerRowIndex++) {
+            let headerCells = Array.from(rows[headerRowIndex].querySelectorAll('td, th'));
+            let foundIndex = headerCells.findIndex(cell =>
+                String(cell.innerText || cell.textContent || '')
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]/g, '') === 'nourutsortir'
+            );
+            if (foundIndex !== -1) {
+                nourutSortirColumnIndex = foundIndex;
+                break;
+            }
+        }
         
         for(let i = 2; i < rows.length; i++) {
             let cells = rows[i].querySelectorAll('td, th');
@@ -412,7 +428,27 @@
                     noBoxDari: cells[16] ? cells[16].innerText.trim() : "",    
                     sampaiNoBox: cells[17] ? cells[17].innerText.trim() : "",  
                     boxSampling: cells[18] ? cells[18].innerText.trim() : "",  
-                    inspector: cells[19] ? cells[19].innerText.trim() : "",   
+                    inspector: cells[19] ? cells[19].innerText.trim() : "",
+                    nourutSortir: (() => {
+                        let statusCell = nourutSortirColumnIndex >= 0
+                            ? cells[nourutSortirColumnIndex]
+                            : null;
+                        let statusText = statusCell
+                            ? String(statusCell.innerText || statusCell.textContent || '').trim()
+                            : '';
+
+                        // Fallback: pada export ERP tertentu status berada di kolom terakhir.
+                        if (!['OPEN', 'CLOSED'].includes(statusText.toUpperCase())) {
+                            let lastCell = cells[cells.length - 1];
+                            let lastText = lastCell
+                                ? String(lastCell.innerText || lastCell.textContent || '').trim()
+                                : '';
+                            if (['OPEN', 'CLOSED'].includes(lastText.toUpperCase())) {
+                                statusText = lastText;
+                            }
+                        }
+                        return statusText;
+                    })(),
                     defects: []
                 };
                 data.push(currentReport);
@@ -467,10 +503,25 @@
             
             let ic = g.itemCode;
             if(!rekap[ic]) {
-                rekap[ic] = { name: g.itemName, qtyReject: 0, qtyProduksi: 0, details: {}, masalahs: {} };
+                rekap[ic] = {
+                    name: g.itemName,
+                    qtyReject: 0,
+                    qtyProduksi: 0,
+                    details: {},
+                    masalahs: {},
+                    nourutSortirStatus: { open: 0, closed: 0 }
+                };
             }
             rekap[ic].qtyReject += baseRejectQty;
             rekap[ic].qtyProduksi += (g.qtyProduksi || 0);
+
+            // Hitung status satu kali per laporan, bukan per baris detail reject.
+            let normalizedNourutSortir = String(g.nourutSortir || '').trim().toUpperCase();
+            if (normalizedNourutSortir === 'OPEN') {
+                rekap[ic].nourutSortirStatus.open += 1;
+            } else if (normalizedNourutSortir === 'CLOSED') {
+                rekap[ic].nourutSortirStatus.closed += 1;
+            }
 
             g.defects.forEach(d => {
                 rekap[ic].details[d.detail] = (rekap[ic].details[d.detail] || 0) + d.jumlah;
@@ -540,13 +591,13 @@
         });
 
         let aoaRekap = [
-            ['REKAP SEMENTARA REJECT ' + jenis.toUpperCase(), '', '', '', ''],
+            ['REKAP SEMENTARA REJECT ' + jenis.toUpperCase(), '', '', '', '', ''],
             [],
-            ['KODE ITEM', 'ITEM NAME', 'QTY REJECT', 'QTY HASIL PRODUKSI', '%']
+            ['KODE ITEM', 'ITEM NAME', 'QTY REJECT', 'QTY HASIL PRODUKSI', '%', 'NOURUTSORTIR']
         ];
         
         let mergesRekap = [
-            { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }
+            { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }
         ];
 
         let startRekapDataRow = 4;
@@ -572,7 +623,19 @@
             let valProdRekap = r.qtyProduksi > 0 ? r.qtyProduksi : "";
             
             let pctFormulaRekap = { f: 'IFERROR(C' + currentRekapRow + '/D' + currentRekapRow + ',"")' };
-            aoaRekap.push([ic, r.name, r.qtyReject, valProdRekap, pctFormulaRekap]);
+
+            let openCount = r.nourutSortirStatus ? r.nourutSortirStatus.open : 0;
+            let closedCount = r.nourutSortirStatus ? r.nourutSortirStatus.closed : 0;
+            let nourutSortirSummary = 'Tidak terbaca';
+            if (openCount > 0 && closedCount > 0) {
+                nourutSortirSummary = 'Open (' + openCount + ') / Closed (' + closedCount + ')';
+            } else if (openCount > 0) {
+                nourutSortirSummary = 'Open';
+            } else if (closedCount > 0) {
+                nourutSortirSummary = 'Closed';
+            }
+
+            aoaRekap.push([ic, r.name, r.qtyReject, valProdRekap, pctFormulaRekap, nourutSortirSummary]);
             
             for(let m in r.masalahs) {
                 grandTotalMasalah[m] = (grandTotalMasalah[m] || 0) + r.masalahs[m];
@@ -588,7 +651,7 @@
         let totalPctFormulaGrand = { f: 'IFERROR(C' + grandTotalRowIdx + '/D' + grandTotalRowIdx + ',"")' };
         
         mergesRekap.push({ s: { r: grandTotalRowIdx - 1, c: 0 }, e: { r: grandTotalRowIdx - 1, c: 1 } });
-        aoaRekap.push(['TOTAL', '', totalQtyRejectFormula, totalQtyProdFormula, totalPctFormulaGrand]);
+        aoaRekap.push(['TOTAL', '', totalQtyRejectFormula, totalQtyProdFormula, totalPctFormulaGrand, '']);
         
         let nItems = Object.keys(rekap).length;
         
@@ -712,7 +775,7 @@
                     if (R >= 1) applyBorder = true; 
                     if (R === 1) isHeader = true;
                 } else {
-                    if (R >= t1Header && R <= t1End && C <= 4) applyBorder = true;
+                    if (R >= t1Header && R <= t1End && C <= 5) applyBorder = true;
                     if (R >= t2Header && R <= t2End && C <= 1) applyBorder = true;
                     if (R === t1Header || R === t2Header) isHeader = true;
 
@@ -837,7 +900,7 @@
             ];
             
             wsRekap['!cols'] = [
-                {wch: 18}, {wch: 48}, {wch: 18}, {wch: 22}, {wch: 12}
+                {wch: 18}, {wch: 48}, {wch: 18}, {wch: 22}, {wch: 12}, {wch: 24}
             ];
 
             XLSX.utils.book_append_sheet(wb, wsData, sheetNameData);
