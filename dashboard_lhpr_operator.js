@@ -543,7 +543,7 @@
         const weekNode = document.getElementById("operatorWeekBadge");
         const periodNode = document.getElementById("operatorPeriodBadge");
         if (plantNode) plantNode.textContent = plantInput ? plantInput.value : "ASSEMBLY PLANT";
-        if (weekNode) weekNode.textContent = "";
+        if (weekNode) weekNode.textContent = weekInput ? weekInput.value : "WEEK";
         if (periodNode) periodNode.textContent = periodInput ? periodInput.value : "PERIODE";
 
         const stats = {};
