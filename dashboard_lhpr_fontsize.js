@@ -3,6 +3,15 @@
     "use strict";
 
     const STORAGE_KEY = "dashboard_lhpr_font_scale_v1";
+    const FONT_STORAGE_KEY = "dashboard_lhpr_font_family_v1";
+    const FONT_FAMILIES = {
+        inter: '"Inter", Arial, sans-serif',
+        montserrat: '"Montserrat", sans-serif',
+        arial: 'Arial, Helvetica, sans-serif',
+        calibri: 'Calibri, "Segoe UI", sans-serif',
+        times: '"Times New Roman", Times, serif'
+    };
+    let currentFontFamily = "montserrat";
     const MIN_SCALE = 75;
     const MAX_SCALE = 150;
     const STEP = 5;
@@ -18,6 +27,21 @@
     }
     function setReportPt(role,value,persist){const pt=clampPt(value),key=role==="header"?"dashboard_lhpr_header_font_pt":"dashboard_lhpr_content_font_pt";document.documentElement.style.setProperty(role==="header"?"--lhpr-header-pt":"--lhpr-content-pt",pt+"pt");const el=document.getElementById(role==="header"?"dashboardHeaderFontPt":"dashboardContentFontPt");if(el)el.value=String(pt);applyReportRoles();if(persist!==false)try{localStorage.setItem(key,String(pt));}catch(e){}}
     function resetReportPt(){setReportPt("header",14,true);setReportPt("content",12,true);}
+
+    function applyFontFamily(value,persist){
+        const selected = Object.prototype.hasOwnProperty.call(FONT_FAMILIES, value) ? value : "montserrat";
+        currentFontFamily = selected;
+        const stack = FONT_FAMILIES[selected];
+        document.documentElement.style.setProperty("--lhpr-font-family", stack);
+        if (document.body) document.body.style.fontFamily = stack;
+        const selector = document.getElementById("dashboardFontFamily");
+        if (selector) selector.value = selected;
+        if (persist !== false) {
+            try { localStorage.setItem(FONT_STORAGE_KEY, selected); }
+            catch (error) { console.warn("Pilihan font LHPR tidak dapat disimpan:", error); }
+        }
+    }
+    function setDashboardFontFamily(value){applyFontFamily(value,true);}
 
     function clampScale(value) {
         const number = Number(value);
@@ -151,8 +175,15 @@
         window.setDashboardHeaderFontPt = v => setReportPt("header",v,true);
         window.setDashboardContentFontPt = v => setReportPt("content",v,true);
         window.resetDashboardReportFonts = resetReportPt;
+        window.setDashboardFontFamily = setDashboardFontFamily;
         let hp=14,cp=12;try{hp=clampPt(localStorage.getItem("dashboard_lhpr_header_font_pt")||14);cp=clampPt(localStorage.getItem("dashboard_lhpr_content_font_pt")||12);}catch(e){}
         setReportPt("header",hp,false);setReportPt("content",cp,false);
+        let savedFont = "montserrat";
+        try {
+            const storedFont = localStorage.getItem(FONT_STORAGE_KEY);
+            if (storedFont && Object.prototype.hasOwnProperty.call(FONT_FAMILIES, storedFont)) savedFont = storedFont;
+        } catch (error) {}
+        applyFontFamily(savedFont,false);
         applyScale(saved, false);
 
         if (observer) observer.disconnect();
