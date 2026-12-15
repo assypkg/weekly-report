@@ -318,6 +318,76 @@
         #operatorShareArea [data-lhpr-role="header"], #captureArea [data-lhpr-role="header"] { font-size:var(--lhpr-header-pt,14pt)!important; }
         #operatorShareArea [data-lhpr-role="content"], #captureArea [data-lhpr-role="content"] { font-size:var(--lhpr-content-pt,12pt)!important; }
         .point-block-hidden { display: none !important; }
+
+        /* Kesimpulan Share ke Operator: instruksi harus jelas terbaca di layar dan PDF. */
+        #operatorConclusionCard > div:first-child h2 {
+            font-size: 1.2rem !important;
+            letter-spacing: .01em;
+        }
+        #operatorConclusionText {
+            display: block;
+            font-size: clamp(17px, 1.45vw, 20px) !important;
+            line-height: 1.6 !important;
+            color: #1e293b !important;
+            white-space: pre-line;
+        }
+        #operatorConclusionText .operator-conclusion-summary {
+            margin-bottom: .7em;
+            padding: .65em .8em;
+            border-left: 5px solid #000C6F;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #0f172a;
+            font-weight: 800;
+        }
+        #operatorConclusionText .operator-conclusion-group {
+            margin-top: .7em;
+            padding: .7em .85em;
+            border: 1px solid #dbe4f0;
+            border-left: 4px solid #64748b;
+            border-radius: 10px;
+            background: rgba(255,255,255,.78);
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        #operatorConclusionText .operator-conclusion-heading {
+            margin-bottom: .35em;
+            color: #1e3a8a;
+            font-size: 1.04em;
+            font-weight: 800;
+            line-height: 1.35;
+        }
+        #operatorConclusionText .operator-conclusion-list {
+            margin: 0;
+            padding-left: 1.45em;
+            list-style: decimal;
+        }
+        #operatorConclusionText .operator-conclusion-list li {
+            margin: .22em 0;
+            padding-left: .2em;
+            font-weight: 500;
+        }
+        #operatorConclusionText .operator-conclusion-empty {
+            padding: .5em .7em;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #475569;
+            font-weight: 600;
+        }
+        @media print {
+            #operatorConclusionText {
+                font-size: 13pt !important;
+                line-height: 1.5 !important;
+            }
+            #operatorConclusionText .operator-conclusion-group {
+                margin-top: 7pt !important;
+                padding: 7pt 9pt !important;
+            }
+            #operatorConclusionText .operator-conclusion-heading {
+                font-size: 13.5pt !important;
+            }
+        }
+
         .sidebar-transition { transition: width 0.3s ease, opacity 0.3s ease; }
     </style>
 </head>
@@ -2774,7 +2844,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
     </script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai_config.js?v=ai-conclusion-config-1215"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai.js?v=ai-conclusion-client-1215"></script>
-    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=reject-table-grid-1215"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operator-share-instructions-1215"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_fontsize.js?v=font-family-inter-times-1215"></script>
 </body>
 </html>
