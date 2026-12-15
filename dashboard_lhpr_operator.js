@@ -588,6 +588,80 @@
         renderOperatorDashboard();
     }
 
+
+    const OPERATOR_ACTION_GUIDANCE = {
+        "FOREIGN MATERIAL": [
+            "Sebelum line berjalan, lakukan line clearance dan pastikan area kerja serta peralatan bebas dari benda asing.",
+            "Operator pemilihan memeriksa kondisi produk dengan teliti sebelum diteruskan ke proses berikutnya.",
+            "Operator semprot memastikan tidak ada foreign material yang tertinggal pada permukaan atau bagian produk.",
+            "Pisahkan produk yang ditemukan benda asing dan segera laporkan kepada leader."
+        ],
+        "GORES/GOMPEL": [
+            "Operator pemilihan memeriksa kondisi visual produk sesuai limit board QC.",
+            "Hindari benturan dan gesekan antarproduk saat mengambil, memindahkan, atau menyusun produk di line.",
+            "Gunakan tray dan kemasan sesuai ketentuan agar produk tidak saling bergesekan.",
+            "Pisahkan produk yang gores atau gompel dan laporkan jika temuan berulang."
+        ],
+        "BAD INSTALLATION": [
+            "Pastikan setiap komponen dipasang sesuai posisi dan arah yang benar.",
+            "Periksa agar komponen terpasang rapat, lurus, dan tidak miring.",
+            "Lakukan pemeriksaan visual pada hasil pemasangan sebelum produk diteruskan.",
+            "Pisahkan produk dengan pemasangan tidak sesuai dan laporkan kepada leader."
+        ],
+        "BERCAK": [
+            "Periksa permukaan produk secara menyeluruh sebelum diteruskan ke proses berikutnya.",
+            "Jaga kebersihan tangan, alat bantu, tray, dan area kerja agar tidak meninggalkan noda.",
+            "Pisahkan produk yang memiliki bercak dan jangan dicampur dengan produk OK."
+        ],
+        "KOTOR LEM": [
+            "Pastikan jumlah dan posisi aplikasi lem sesuai standar proses.",
+            "Hindari lem mengenai area permukaan produk yang harus tetap bersih.",
+            "Periksa hasil aplikasi lem dan pisahkan produk yang terkena kotor lem."
+        ],
+        "BINTIK HITAM/BASAH": [
+            "Periksa kebersihan permukaan produk sebelum dan sesudah proses.",
+            "Pastikan produk, tray, dan alat bantu bebas dari kotoran atau cairan.",
+            "Pisahkan produk yang memiliki bintik hitam atau basah untuk pemeriksaan."
+        ],
+        "COATING": [
+            "Periksa hasil coating pada seluruh permukaan sesuai standar visual.",
+            "Pastikan proses coating merata dan tidak ada bagian yang terlewat.",
+            "Pisahkan produk dengan hasil coating tidak sesuai dan laporkan kepada leader."
+        ],
+        "FLASH/GATE": [
+            "Periksa area gate dan pastikan tidak ada sisa material yang tertinggal.",
+            "Lakukan trimming dengan rapi tanpa merusak permukaan produk.",
+            "Pisahkan produk yang masih memiliki flash atau gate tidak sesuai standar."
+        ],
+        "KANGO": [
+            "Periksa bentuk dan kondisi komponen sebelum dirakit.",
+            "Pastikan komponen tidak berubah bentuk dan sesuai standar visual.",
+            "Pisahkan komponen yang tidak sesuai dan laporkan kepada leader."
+        ],
+        "COLOR DIFFERENCE": [
+            "Bandingkan warna produk dengan standar atau limit sample QC.",
+            "Periksa warna pada kondisi pencahayaan yang sesuai.",
+            "Pisahkan produk dengan warna berbeda dan jangan dicampur dengan produk OK."
+        ]
+    };
+    const OPERATOR_GENERIC_ACTIONS = [
+        "Periksa produk secara teliti sesuai standar dan limit board QC.",
+        "Pisahkan produk yang tidak sesuai agar tidak tercampur dengan produk OK.",
+        "Laporkan temuan kepada leader untuk tindak lanjut."
+    ];
+
+    function getOperatorActionInstructions(defects) {
+        return (Array.isArray(defects) ? defects : []).slice(0, 3).map(function (item) {
+            const name = String(item && item.name || "").trim().toUpperCase();
+            const cases = Math.max(0, Number(item && item.cases) || 0);
+            return {
+                name: name,
+                cases: cases,
+                instructions: (OPERATOR_ACTION_GUIDANCE[name] || OPERATOR_GENERIC_ACTIONS).slice()
+            };
+        }).filter(function (item) { return !!item.name && item.cases > 0; });
+    }
+
     function renderOperatorDashboard() {
         const area = document.getElementById("operatorShareArea");
         if (!area) return;
@@ -616,9 +690,9 @@
         const totalRejectCases = selectedStats.reduce(function (sum, item) { return sum + item.cases; }, 0);
         const kpiGrid = document.getElementById("operatorKpiGrid");
         if (kpiGrid) kpiGrid.innerHTML =
-            '<div class="bg-white rounded-xl border border-slate-200 border-t-4 border-t-[#000C6F] p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Total Produksi</div><div class="text-2xl font-extrabold text-[#000C6F] mt-2">' + (knownProductionWeeks ? fmt(totalProduction) + ' pcs' : 'Belum tersedia') + '</div><div class="text-xs text-slate-500 mt-1">Sumber: Performance Assembly</div></div>' +
-            '<div class="bg-white rounded-xl border border-slate-200 border-t-4 border-t-rose-500 p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Total Reject QC Final</div><div class="text-2xl font-extrabold text-rose-700 mt-2">' + fmt(totalRejectPcs) + ' pcs</div><div class="text-xs font-semibold text-slate-500 mt-1">' + fmt(totalRejectCases) + ' kasus ditemukan</div></div>' +
-            '<div class="bg-white rounded-xl border border-slate-200 border-t-4 border-t-indigo-500 p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Reject Sudah Disortir</div><div class="text-2xl font-extrabold text-indigo-700 mt-2">' + (sortedStats.length ? fmt(sortedTotal) + ' pcs' : 'Belum diinput') + '</div><div class="text-xs text-slate-500 mt-1">' + sortedStats.length + '/' + selectedStats.length + ' minggu telah diisi</div></div>';
+            '<div class="bg-blue-50 rounded-xl border border-blue-200 border-t-4 border-t-[#000C6F] p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Total Produksi</div><div class="text-2xl font-extrabold text-[#000C6F] mt-2">' + (knownProductionWeeks ? fmt(totalProduction) + ' pcs' : 'Belum tersedia') + '</div><div class="text-xs text-slate-500 mt-1">Sumber: Performance Assembly</div></div>' +
+            '<div class="bg-rose-50 rounded-xl border border-rose-200 border-t-4 border-t-rose-500 p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Total Reject QC Final</div><div class="text-2xl font-extrabold text-rose-700 mt-2">' + fmt(totalRejectPcs) + ' pcs</div><div class="text-xs font-semibold text-slate-500 mt-1">' + fmt(totalRejectCases) + ' kasus ditemukan</div></div>' +
+            '<div class="bg-violet-50 rounded-xl border border-violet-200 border-t-4 border-t-violet-500 p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Reject Sudah Disortir</div><div class="text-2xl font-extrabold text-indigo-700 mt-2">' + (sortedStats.length ? fmt(sortedTotal) + ' pcs' : 'Belum diinput') + '</div><div class="text-xs text-slate-500 mt-1">' + sortedStats.length + '/' + selectedStats.length + ' minggu telah diisi</div></div>';
 
         let rows = "";
         WEEKS.forEach(function (week) {
@@ -683,30 +757,35 @@
         const topDefectsForConclusion = problemList.slice(0, 3).map(function (item) {
             return { name: item.name, cases: item.cases };
         });
-        const rejectFact = totalRejectPcs > 0
-            ? (totalProduction > 0
-                ? "QC Final menemukan " + fmt(totalRejectPcs) + " pcs reject dari " + fmt(totalProduction) + " pcs hasil produksi."
-                : "QC Final menemukan " + fmt(totalRejectPcs) + " pcs reject.")
-            : "Belum ada jumlah reject QC Final yang tercatat.";
-        const categoryFact = topDefectsForConclusion.length
-            ? "Jenis reject terbanyak: " + topDefectsForConclusion.map(function (item) {
-                return item.name + " (" + item.cases + " kasus)";
-            }).join(", ").replace(/, ([^,]*)$/, " dan $1") + "."
-            : "Jenis reject belum tercatat pada rekap kategori.";
-        const fallbackAction = window.LHPRConclusionAI
-            ? window.LHPRConclusionAI.fallbackActionText(topDefectsForConclusion)
-            : "Periksa produk sesuai standar dan pisahkan produk NG sebelum diteruskan.";
-        const generatedConclusion = [rejectFact, categoryFact, fallbackAction].filter(Boolean).join(" ");
+        const conclusionSummary = totalRejectPcs > 0
+            ? "TOTAL REJECT QC FINAL: " + fmt(totalRejectPcs) + " pcs" +
+                (totalProduction > 0 ? " dari total produksi " + fmt(totalProduction) + " pcs." : ".")
+            : "BELUM ADA JUMLAH REJECT QC FINAL YANG TERCATAT.";
+        const instructionGroups = getOperatorActionInstructions(topDefectsForConclusion);
+        const conclusionNode = document.getElementById("operatorConclusionText");
         window.LHPRCurrentConclusionFacts = {
-            factsText: [rejectFact, categoryFact].join(" "),
+            factsText: conclusionSummary,
             topDefects: topDefectsForConclusion
         };
-        const conclusionNode = document.getElementById("operatorConclusionText");
         if (conclusionNode) {
             if (operatorConclusionEdited) {
-                if (conclusionNode.innerText !== operatorConclusionOverride) conclusionNode.innerText = operatorConclusionOverride;
-            } else if (conclusionNode.innerText !== generatedConclusion) {
-                conclusionNode.innerText = generatedConclusion;
+                if (conclusionNode.innerText !== operatorConclusionOverride) {
+                    conclusionNode.innerText = operatorConclusionOverride;
+                }
+            } else {
+                const groupsHtml = instructionGroups.map(function (group) {
+                    return '<section class="operator-conclusion-group">' +
+                        '<h3 class="operator-conclusion-heading">DITEMUKAN ' + escapeHtmlText(group.name) +
+                        ' — ' + fmt(group.cases) + ' KASUS</h3>' +
+                        '<ol class="operator-conclusion-list">' +
+                        group.instructions.map(function (line) {
+                            return '<li>' + escapeHtmlText(line) + '</li>';
+                        }).join("") +
+                        '</ol></section>';
+                }).join("");
+                conclusionNode.innerHTML =
+                    '<div class="operator-conclusion-summary">' + escapeHtmlText(conclusionSummary) + '</div>' +
+                    (groupsHtml || '<p class="operator-conclusion-empty">Belum ada kategori reject yang perlu ditindaklanjuti.</p>');
             }
         }
         if (window.LHPRConclusionAI && typeof window.LHPRConclusionAI.refreshButtonState === "function") {
@@ -855,7 +934,15 @@
         try {
             // The AI receives only the validated category names. Counts and production figures stay local.
             const actionText = await ai.generateActionText(currentFacts.topDefects);
-            const finalText = [currentFacts.factsText, actionText].filter(Boolean).join(" ");
+            const actionLines = String(actionText).replace(/([.!?])\\s+/g, "$1\\n")
+                .split(/\\r?\\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+            const categoryNames = (Array.isArray(currentFacts.topDefects) ? currentFacts.topDefects : [])
+                .map(function (item) { return String(item.name || "").toUpperCase(); });
+            const finalText = [
+                currentFacts.factsText,
+                categoryNames.length ? "ARAHAN TINDAKAN UNTUK: " + categoryNames.join(", ") : "",
+                actionLines.map(function (line, index) { return (index + 1) + ". " + line; }).join("\\n")
+            ].filter(Boolean).join("\\n\\n");
             operatorConclusionOverride = finalText;
             operatorConclusionEdited = true;
             persistState();
