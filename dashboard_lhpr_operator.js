@@ -185,6 +185,8 @@
         if (!container) return;
         const week = rejectFinalTargetWeek;
         const record = rejectFinalTables[week];
+        const weekBadge = document.getElementById("operatorRejectFinalTableWeekBadge");
+        if (weekBadge) weekBadge.textContent = week.toUpperCase();
         if (!record || !record.rows || !record.rows.length) {
             container.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">Belum ada data rekap sementara reject final untuk ' + week.toUpperCase() + '. Paste data Excel melalui panel samping.</div>';
             return;
