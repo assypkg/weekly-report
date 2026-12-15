@@ -108,7 +108,8 @@
                         name: String(row.name || ""),
                         rejectQty: parseCountValue(row.rejectQty),
                         productionQty: parseCountValue(row.productionQty),
-                        percentage: Number(row.percentage) || 0
+                        percentage: Number(row.percentage) || 0,
+                        lhpr: String(row.lhpr == null ? "" : row.lhpr)
                     };
                 }),
                 totalReject: parseCountValue(item.totalReject),
@@ -140,9 +141,10 @@
             const production = normalized.findIndex(function (cell) { return cell === "QTYHASILPRODUKSI" || cell === "HASILPRODUKSI"; });
             let percentage = normalized.findIndex(function (cell) { return cell === "PERCENT" || cell === "PERSEN" || cell === "PERCENTAGE"; });
             if (percentage < 0) percentage = cells.findIndex(function (cell) { return String(cell).trim() === "%"; });
+            const lhpr = normalized.findIndex(function (cell) { return cell === "NOURUTSORTIR" || cell === "LHPR"; });
             if ([code, name, reject, production, percentage].every(function (value) { return value >= 0; })) {
                 headerIndex = index;
-                columns = { code: code, name: name, reject: reject, production: production, percentage: percentage };
+                columns = { code: code, name: name, reject: reject, production: production, percentage: percentage, lhpr: lhpr };
             }
         });
         if (headerIndex < 0 || !columns) throw new Error("Header Excel tidak dikenali. Harus ada KODE ITEM, ITEM NAME, QTY REJECT, QTY HASIL PRODUKSI, dan %.");
@@ -161,7 +163,14 @@
             const productionQty = parseCountValue(cells[columns.production]);
             const suppliedPercentage = parseRejectFinalPercent(cells[columns.percentage]);
             const percentage = suppliedPercentage !== null ? suppliedPercentage : (productionQty > 0 ? rejectQty / productionQty * 100 : 0);
-            detailRows.push({ code: code, name: name, rejectQty: rejectQty, productionQty: productionQty, percentage: percentage });
+            detailRows.push({
+                code: code,
+                name: name,
+                rejectQty: rejectQty,
+                productionQty: productionQty,
+                percentage: percentage,
+                lhpr: columns.lhpr >= 0 ? String(cells[columns.lhpr] || "").trim() : ""
+            });
         });
         if (!detailRows.length) throw new Error("Tidak ada baris item yang terbaca. Salin mulai dari header hingga baris TOTAL.");
 
@@ -202,15 +211,16 @@
                 '<td class="px-3 py-2 text-right font-bold text-rose-700 whitespace-nowrap">' + row.rejectQty.toLocaleString("id-ID") + '</td>' +
                 '<td class="px-3 py-2 text-right font-semibold text-slate-700 whitespace-nowrap">' + row.productionQty.toLocaleString("id-ID") + '</td>' +
                 '<td class="px-3 py-2 text-right font-semibold text-slate-600 whitespace-nowrap">' + row.percentage.toFixed(2).replace(".", ",") + '%</td>' +
+                '<td class="px-3 py-2 text-center font-semibold text-slate-700 whitespace-nowrap">' + escapeHtmlText(row.lhpr || "—") + '</td>' +
                 '</tr>';
         }).join("");
         const fmt = function (value) { return Number(value || 0).toLocaleString("id-ID"); };
         container.innerHTML =
             '<div class="mb-2 flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-bold text-slate-500">DATA UNTUK ' + week.toUpperCase() + '</span><span class="text-[9px] text-slate-400">' + record.rows.length + ' item • ' + (record.importedAt ? new Date(record.importedAt).toLocaleString("id-ID") : "Data tersimpan") + '</span></div>' +
-            '<div class="overflow-x-auto"><table class="w-full min-w-[760px] border-collapse text-xs">' +
-            '<thead class="bg-slate-900 text-white"><tr><th class="px-3 py-2 text-left">KODE ITEM</th><th class="px-3 py-2 text-left">ITEM NAME</th><th class="px-3 py-2 text-right">QTY REJECT</th><th class="px-3 py-2 text-right">QTY HASIL PRODUKSI</th><th class="px-3 py-2 text-right">%</th></tr></thead>' +
+            '<div class="overflow-x-auto"><table class="w-full min-w-[900px] border-collapse text-xs">' +
+            '<thead class="bg-slate-900 text-white"><tr><th class="px-3 py-2 text-left">KODE ITEM</th><th class="px-3 py-2 text-left">ITEM NAME</th><th class="px-3 py-2 text-right">QTY REJECT</th><th class="px-3 py-2 text-right">QTY HASIL PRODUKSI</th><th class="px-3 py-2 text-right">%</th><th class="px-3 py-2 text-center">LHPR</th></tr></thead>' +
             '<tbody>' + body + '</tbody>' +
-            '<tfoot class="bg-emerald-50 border-t-2 border-slate-300 font-extrabold"><tr><td colspan="2" class="px-3 py-2 text-center">TOTAL</td><td class="px-3 py-2 text-right text-rose-700">' + fmt(record.totalReject) + '</td><td class="px-3 py-2 text-right">' + fmt(record.totalProduction) + '</td><td class="px-3 py-2 text-right">' + record.totalPercentage.toFixed(2).replace(".", ",") + '%</td></tr></tfoot>' +
+            '<tfoot class="bg-emerald-50 border-t-2 border-slate-300 font-extrabold"><tr><td colspan="2" class="px-3 py-2 text-center">TOTAL</td><td class="px-3 py-2 text-right text-rose-700">' + fmt(record.totalReject) + '</td><td class="px-3 py-2 text-right">' + fmt(record.totalProduction) + '</td><td class="px-3 py-2 text-right">' + record.totalPercentage.toFixed(2).replace(".", ",") + '%</td><td class="px-3 py-2 text-center">—</td></tr></tfoot>' +
             '</table></div>';
     }
     function updateRejectFinalPasteStatus(message, isError) {
@@ -566,6 +576,8 @@
 
         let rows = "";
         WEEKS.forEach(function (week) {
+            const importedTable = rejectFinalTables[week];
+            if (!importedTable || !Array.isArray(importedTable.rows) || !importedTable.rows.length) return;
             const item = stats[week];
             const prodText = item.hasProduction ? fmt(item.production) : "Belum ada data";
             const sortedText = item.hasSorted ? fmt(item.sorted) : "Belum diinput";
