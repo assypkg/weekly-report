@@ -505,13 +505,13 @@
                 '<div class="grid grid-cols-2 gap-2">' +
                 '<label class="col-span-2 text-[9px] text-slate-500">Override Produksi (pcs)' +
                 '<input id="operatorProductionOverride_' + week + '" type="number" min="0" step="1" value="' + escapeHtmlText(value.productionOverride) +
-                '" onchange="updateOperatorWeeklyInput(\'' + week + '\',\'productionOverride\',this.value)" placeholder="Otomatis" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
+                '" oninput="updateOperatorWeeklyInput(\'' + week + '\',\'productionOverride\',this.value)" placeholder="Otomatis" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
                 '<label class="text-[9px] text-slate-500">Override Reject QC Final (pcs)' +
                 '<input id="operatorRejectPcsOverride_' + week + '" type="number" min="0" step="1" value="' + escapeHtmlText(value.rejectPcsOverride) +
-                '" onchange="updateOperatorWeeklyInput(\'' + week + '\',\'rejectPcsOverride\',this.value)" placeholder="Otomatis: ' + autoRejectPcs + '" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
+                '" oninput="updateOperatorWeeklyInput(\'' + week + '\',\'rejectPcsOverride\',this.value)" placeholder="Otomatis: ' + autoRejectPcs + '" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
                 '<label class="text-[9px] text-slate-500">Reject Disortir (pcs)' +
                 '<input id="operatorRejectSorted_' + week + '" type="number" min="0" step="1" value="' + escapeHtmlText(value.rejectSorted) +
-                '" onchange="updateOperatorWeeklyInput(\'' + week + '\',\'rejectSorted\',this.value)" placeholder="Belum diinput" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
+                '" oninput="updateOperatorWeeklyInput(\'' + week + '\',\'rejectSorted\',this.value)" placeholder="Belum diinput" class="mt-1 w-full rounded border border-slate-300 p-1.5 text-xs text-slate-800"></label>' +
                 '<div class="col-span-2 text-[8px] leading-relaxed text-slate-400">Paste Rekap Sementara Reject Final menjadi sumber utama. Kosongkan override untuk memakai total otomatis: ' + autoRejectPcs.toLocaleString("id-ID") + ' pcs.</div>' +
                 '</div></div>';
         });
@@ -536,6 +536,7 @@
     function updateWeeklyInput(week, key, value) {
         if (WEEKS.indexOf(week) < 0) return;
         if (key !== "productionOverride" && key !== "rejectPcsOverride" && key !== "rejectSorted") return;
+        weeklyInputs = normalizeInputs(weeklyInputs);
         weeklyInputs = normalizeInputs(weeklyInputs);
         weeklyInputs[week][key] = String(value == null ? "" : value);
         persistState();
