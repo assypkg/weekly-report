@@ -9,6 +9,15 @@
     const SIZE_CLASS = /^text-(?:xs|sm|base|lg|xl|[2-9]xl|\[[^\]]+\])$/;
     let currentScale = 100;
     let observer = null;
+    function clampPt(v){return Math.max(12,Math.min(16,Math.round(Number(v)||12)));}
+    function applyReportRoles(){
+        const headers=[];const oh=document.querySelector("#operatorShareArea > header");if(oh)headers.push(oh);
+        document.querySelectorAll("#captureArea .header-card-shared").forEach(n=>headers.push(n));
+        headers.forEach(root=>{root.setAttribute("data-lhpr-role","header");root.querySelectorAll("*").forEach(n=>{if(!n.closest("svg")&&!["I","BUTTON","INPUT","SELECT","TEXTAREA"].includes(n.tagName)&&n.textContent.trim())n.setAttribute("data-lhpr-role","header");});});
+        [document.getElementById("operatorShareArea"),document.getElementById("captureArea")].forEach(root=>{if(!root)return;root.querySelectorAll("*").forEach(n=>{if(!n.closest("header")&&!n.closest("svg")&&!["I","BUTTON","INPUT","SELECT","TEXTAREA","SCRIPT","STYLE"].includes(n.tagName)&&n.textContent.trim())n.setAttribute("data-lhpr-role","content");});});
+    }
+    function setReportPt(role,value,persist){const pt=clampPt(value),key=role==="header"?"dashboard_lhpr_header_font_pt":"dashboard_lhpr_content_font_pt";document.documentElement.style.setProperty(role==="header"?"--lhpr-header-pt":"--lhpr-content-pt",pt+"pt");const el=document.getElementById(role==="header"?"dashboardHeaderFontPt":"dashboardContentFontPt");if(el)el.value=String(pt);applyReportRoles();if(persist!==false)try{localStorage.setItem(key,String(pt));}catch(e){}}
+    function resetReportPt(){setReportPt("header",14,true);setReportPt("content",12,true);}
 
     function clampScale(value) {
         const number = Number(value);
@@ -99,6 +108,7 @@
         }
 
         applyTree(document.body || document.documentElement);
+        applyReportRoles();
         updateControls();
 
         if (persist !== false) {
@@ -138,7 +148,11 @@
         window.setDashboardFontScale = setDashboardFontScale;
         window.adjustDashboardFontSize = adjustDashboardFontSize;
         window.resetDashboardFontSize = resetDashboardFontSize;
-
+        window.setDashboardHeaderFontPt = v => setReportPt("header",v,true);
+        window.setDashboardContentFontPt = v => setReportPt("content",v,true);
+        window.resetDashboardReportFonts = resetReportPt;
+        let hp=14,cp=12;try{hp=clampPt(localStorage.getItem("dashboard_lhpr_header_font_pt")||14);cp=clampPt(localStorage.getItem("dashboard_lhpr_content_font_pt")||12);}catch(e){}
+        setReportPt("header",hp,false);setReportPt("content",cp,false);
         applyScale(saved, false);
 
         if (observer) observer.disconnect();
@@ -148,6 +162,7 @@
                     mutation.addedNodes.forEach(function (node) {
                         if (node.nodeType === 1) applyTree(node);
                     });
+                    applyReportRoles();
                 } else if (mutation.type === "attributes") {
                     applyElementScale(mutation.target);
                 }
