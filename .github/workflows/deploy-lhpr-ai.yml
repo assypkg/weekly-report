@@ -8,7 +8,6 @@ on:
     paths:
       - "supabase/functions/lhpr-ai-conclusion/**"
       - "supabase/config.toml"
-      - ".github/workflows/deploy-lhpr-ai.yml"
 
 jobs:
   deploy:
