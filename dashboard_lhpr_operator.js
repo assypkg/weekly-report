@@ -915,7 +915,7 @@
         const currentFacts = window.LHPRCurrentConclusionFacts || {};
         const ai = window.LHPRConclusionAI;
 
-        if (!ai || typeof ai.generateActionText !== "function" || !ai.isConfigured()) {
+        if (!ai || typeof ai.generateActionGroups !== "function" || !ai.isConfigured()) {
             if (status) {
                 status.textContent = "AI belum dihubungkan. Kesimpulan otomatis berbasis data tetap digunakan.";
                 status.className = "text-[10px] text-amber-700";
@@ -935,37 +935,35 @@
             button.textContent = "Menyusun...";
         }
         if (status) {
-            status.textContent = "AI sedang menyusun kalimat dari kategori reject yang dihitung aplikasi.";
+            status.textContent = "AI sedang menyusun empat instruksi untuk setiap kategori reject.";
             status.className = "text-[10px] text-indigo-700";
         }
 
         try {
-            // The AI receives only the validated category names. Counts and production figures stay local.
-            const actionText = await ai.generateActionText(currentFacts.topDefects);
-            const actionLines = String(actionText).replace(/([.!?])\s+/g, "$1\n")
-                .split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
-            const instructionGroups = getOperatorActionInstructions(currentFacts.topDefects);
-            const groupedInstructions = instructionGroups.map(function (group) {
-                return "DITEMUKAN " + group.name + " (" + Number(group.cases).toLocaleString("id-ID") + " KASUS):\n" +
+            const aiGroups = await ai.generateActionGroups(currentFacts.topDefects);
+            const casesByCategory = Object.create(null);
+            currentFacts.topDefects.forEach(function (item) {
+                casesByCategory[String(item.name || "").trim().toUpperCase()] = Math.max(0, Number(item.cases) || 0);
+            });
+            const groupedInstructions = aiGroups.map(function (group) {
+                return "DITEMUKAN " + group.name + " (" +
+                    Number(casesByCategory[group.name] || 0).toLocaleString("id-ID") + " KASUS):\n" +
                     group.instructions.map(function (line, index) { return (index + 1) + ". " + line; }).join("\n");
             }).join("\n\n");
-            const additionalActions = actionLines.length
-                ? "ARAHAN TAMBAHAN:\n" + actionLines.map(function (line, index) { return (index + 1) + ". " + line; }).join("\n")
-                : "";
-            const finalText = [currentFacts.factsText, groupedInstructions, additionalActions]
-                .filter(Boolean).join("\n\n");
+            const finalText = [currentFacts.factsText, groupedInstructions].filter(Boolean).join("\n\n");
+
             operatorConclusionOverride = finalText;
             operatorConclusionEdited = true;
             persistState();
             const conclusionNode = document.getElementById("operatorConclusionText");
             if (conclusionNode) conclusionNode.innerText = finalText;
             if (status) {
-                status.textContent = "Kalimat AI berhasil dibuat. Angka dan kategori tetap berasal dari data dashboard.";
+                status.textContent = "Instruksi AI berhasil dibuat untuk setiap kategori. Angka dan kategori tetap berasal dari data dashboard.";
                 status.className = "text-[10px] text-emerald-700";
             }
         } catch (error) {
             if (status) {
-                status.textContent = (error && error.message) ? error.message : "AI gagal menyusun kalimat. Kesimpulan otomatis tetap digunakan.";
+                status.textContent = (error && error.message) ? error.message : "AI gagal menyusun instruksi. Kesimpulan otomatis tetap digunakan.";
                 status.className = "text-[10px] text-amber-700";
             }
         } finally {
