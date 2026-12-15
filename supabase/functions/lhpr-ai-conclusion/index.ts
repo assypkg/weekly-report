@@ -96,11 +96,11 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: "Akses tidak valid." }, 401, corsHeaders);
   }
 
-  const openAiKey = Deno.env.get("OPENAI_API_KEY") || "";
+  const groqApiKey = Deno.env.get("GROQ_API_KEY") || "";
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceRoleKey = getServiceRoleKey();
-  if (!openAiKey || !supabaseUrl || !serviceRoleKey) {
-    return jsonResponse({ error: "Konfigurasi layanan AI belum lengkap di server." }, 503, corsHeaders);
+  if (!groqApiKey || !supabaseUrl || !serviceRoleKey) {
+    return jsonResponse({ error: "Konfigurasi Groq AI belum lengkap di server. Periksa GROQ_API_KEY pada Supabase Secrets." }, 503, corsHeaders);
   }
 
   let body: any;
@@ -157,23 +157,23 @@ Deno.serve(async (request: Request) => {
     additionalProperties: false,
   };
 
-  const model = Deno.env.get("OPENAI_MODEL") || "gpt-6.3-astra";
-  const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+  const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b";
+  const aiResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
-      "Authorization": "Bearer " + openAiKey,
+      "Authorization": "Bearer " + groqApiKey,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
       model,
-      max_output_tokens: 650,
-      input: [
+      max_tokens: 900,
+      messages: [
         {
           role: "system",
           content: [
             "Anda menyusun instruksi tindakan QC Final untuk operator assembly kosmetik.",
             "Buat satu kelompok instruksi untuk setiap kategori yang diberikan, tanpa mengubah nama atau urutannya.",
-            "Setiap kategori harus memiliki tepat empat instruksi bernomor ketika ditampilkan oleh aplikasi; keluarkan teks instruksinya saja sebagai empat elemen array.",
+            "Setiap kategori harus memiliki tepat empat instruksi; keluarkan teks instruksinya saja sebagai empat elemen array.",
             "Gunakan bahasa Indonesia sederhana yang mudah dipahami operator lulusan SMP/SMA, kalimat singkat, spesifik, dan berupa tindakan yang dapat dilakukan.",
             "Gunakan hanya konteks arahan yang diberikan. Jangan mengarang mesin, parameter proses, standar angka, limit, penyebab, atau prosedur yang tidak disebutkan.",
             "Jangan menyalahkan individu. Jangan menulis angka, jumlah kasus, persentase, jumlah pcs, atau nama produk.",
@@ -185,9 +185,9 @@ Deno.serve(async (request: Request) => {
           content: JSON.stringify({ defectGuidance: guidance }),
         },
       ],
-      text: {
-        format: {
-          type: "json_schema",
+      response_format: {
+        type: "json_schema",
+        json_schema: {
           name: "lhpr_operator_action_groups",
           strict: true,
           schema: {
@@ -207,15 +207,20 @@ Deno.serve(async (request: Request) => {
   });
 
   if (!aiResponse.ok) {
-    return jsonResponse({ error: "AI tidak dapat menyusun instruksi saat ini. Kesimpulan otomatis tetap tersedia." }, 502, corsHeaders);
+    const providerError = await aiResponse.text().catch(() => "");
+    console.error("Groq API error:", aiResponse.status, providerError.slice(0, 1200));
+    return jsonResponse({ error: aiResponse.status === 429
+      ? "Kuota gratis Groq sedang habis atau mencapai batas. Coba lagi nanti; kesimpulan otomatis tetap tersedia."
+      : "Groq AI tidak dapat menyusun instruksi saat ini. Kesimpulan otomatis tetap tersedia." }, 502, corsHeaders);
   }
 
   const aiData = await aiResponse.json();
+  const outputText = aiData?.choices?.[0]?.message?.content;
   let parsed: any;
   try {
-    parsed = JSON.parse(extractOutputText(aiData));
+    parsed = JSON.parse(typeof outputText === "string" ? outputText : "");
   } catch (_) {
-    return jsonResponse({ error: "Jawaban AI tidak sesuai format. Gunakan kesimpulan otomatis." }, 502, corsHeaders);
+    return jsonResponse({ error: "Jawaban Groq AI tidak sesuai format. Gunakan kesimpulan otomatis." }, 502, corsHeaders);
   }
 
   const groups = Array.isArray(parsed?.actionGroups) ? parsed.actionGroups : [];
