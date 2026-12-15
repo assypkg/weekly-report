@@ -132,7 +132,7 @@
             const normalized = cells.map(norm);
             const code = normalized.findIndex(function (cell) { return cell === "KODEITEM"; });
             const name = normalized.findIndex(function (cell) { return cell === "ITEMNAME" || cell === "NAMAPRODUK"; });
-            const reject = normalized.findIndex(function (cell) { return cell === "QTYREJECT" || cell === "QTYREJECTPCS"; });
+            const reject = normalized.findIndex(function (cell) { return cell === "QTYREJECT" || cell === "QTYREJEC" || cell === "QTYREJECTPCS"; });
             const production = normalized.findIndex(function (cell) { return cell === "QTYHASILPRODUKSI" || cell === "HASILPRODUKSI"; });
             let percentage = normalized.findIndex(function (cell) { return cell === "PERCENT" || cell === "PERSEN" || cell === "PERCENTAGE"; });
             if (percentage < 0) percentage = cells.findIndex(function (cell) { return String(cell).trim() === "%"; });
