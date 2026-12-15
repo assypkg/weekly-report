@@ -720,25 +720,30 @@
                 productMap[key].rejectTypes[cause] = (productMap[key].rejectTypes[cause] || 0) + 1;
             }
         });
+        const allProductCases = Object.values(productMap).reduce(function (sum, item) { return sum + item.cases; }, 0);
         const productList = Object.values(productMap)
             .sort(function (a, b) { return (b.cases - a.cases) || a.nama.localeCompare(b.nama, "id"); })
-            .slice(0, 5);
+            .slice(0, 3);
+        const itemFocusLabel = selectedWeeks.length === 1 ? selectedWeeks[0].toUpperCase() : "W1-W5";
         const itemNode = document.getElementById("operatorFocusItems");
         if (itemNode) {
-            let itemHtml = '<div class="text-[10px] font-extrabold text-slate-700">PRODUK DENGAN TEMUAN TERBANYAK</div>';
+            let itemHtml = '<div class="flex items-center justify-between gap-2"><span class="text-[11px] font-extrabold tracking-wide text-slate-500">TOP 3 ITEM PALING KRITIS (' + itemFocusLabel + ')</span><span class="rounded-lg bg-amber-50 p-1.5 text-amber-600"><i data-lucide="package-x" class="w-4 h-4"></i></span></div>';
             if (!productList.length) itemHtml += '<p class="text-[10px] text-slate-400">Belum ada produk dengan temuan.</p>';
             productList.forEach(function (item, index) {
+                const pct = allProductCases > 0 ? ((item.cases / allProductCases) * 100).toFixed(1) : "0.0";
                 const causes = Object.keys(item.rejectTypes).sort(function (a, b) {
-                    return item.rejectTypes[b] - item.rejectTypes[a];
+                    return (item.rejectTypes[b] - item.rejectTypes[a]) || a.localeCompare(b, "id");
                 }).map(function (name) {
-                    return '<span class="text-[8px] bg-white border border-indigo-100 rounded px-1.5 py-0.5 text-slate-600">' +
-                        escapeHtmlText(name) + ' · ' + item.rejectTypes[name] + ' kasus</span>';
+                    return '<div class="inline-flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[9px] font-bold text-slate-600"><span>' +
+                        escapeHtmlText(name) + '</span><span class="text-slate-800">' + item.rejectTypes[name] + ' kasus</span></div>';
                 }).join("");
-                itemHtml += '<div class="rounded-lg bg-indigo-50/60 border border-indigo-100 px-2.5 py-2 space-y-1">' +
-                    '<div class="flex items-center justify-between gap-2"><span class="text-[10px] font-bold text-slate-800">' +
-                    (index + 1) + '. ' + escapeHtmlText(item.kode) + '</span><span class="text-[10px] font-extrabold text-indigo-800">' +
-                    item.cases + ' kasus</span></div><div class="text-[9px] text-slate-600">' + escapeHtmlText(item.nama) +
-                    '</div><div class="flex flex-wrap gap-1">' + causes + '</div></div>';
+                itemHtml += '<div class="rounded-lg bg-amber-50/70 px-3 py-2.5 space-y-2">' +
+                    '<div class="flex items-start justify-between gap-3"><div class="min-w-0 flex-1"><div class="flex items-start gap-1.5"><span class="text-[11px] font-extrabold text-amber-600">' +
+                    (index + 1) + '.</span><span class="text-[11px] font-extrabold leading-snug text-slate-800">' + escapeHtmlText(item.nama) +
+                    '</span></div><div class="pl-4 text-[10px] font-semibold text-slate-500">' + escapeHtmlText(item.kode) +
+                    '</div></div><div class="shrink-0 text-right"><span class="text-[12px] font-extrabold text-amber-700">' + item.cases +
+                    ' kasus</span><span class="block text-[10px] font-semibold text-slate-500">' + item.pcs.toLocaleString("id-ID") +
+                    ' pcs · ' + pct + '%</span></div></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">' + causes + '</div></div>';
             });
             itemNode.innerHTML = itemHtml;
         }
