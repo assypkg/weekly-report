@@ -126,16 +126,8 @@
                 display: grid !important;
                 width: 100% !important;
                 max-width: none !important;
-                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-                gap: 6px !important;
-            }
-            #operatorKpiGrid > .operator-kpi-critical {
-                grid-column: 1 / -1 !important;
-                width: 100% !important;
-                max-width: none !important;
-            }
-            #operatorKpiGrid > .operator-kpi-critical .kpi-reject-breakdown {
                 grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 6px !important;
             }
             #operatorShareArea .overflow-x-auto {
                 overflow: visible !important;
@@ -202,6 +194,8 @@
         .kpi-reject-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#475569; font-size:8px; font-weight:800; letter-spacing:.01em; }
         .kpi-reject-count { flex:0 0 auto; color:#334155; font-size:8px; font-weight:800; white-space:nowrap; }
         @media (max-width:420px) { .kpi-reject-breakdown { grid-template-columns:minmax(0,1fr); } }
+        #operatorShareArea [data-lhpr-role="header"], #captureArea [data-lhpr-role="header"] { font-size:var(--lhpr-header-pt,14pt)!important; }
+        #operatorShareArea [data-lhpr-role="content"], #captureArea [data-lhpr-role="content"] { font-size:var(--lhpr-content-pt,12pt)!important; }
         .point-block-hidden { display: none !important; }
         .sidebar-transition { transition: width 0.3s ease, opacity 0.3s ease; }
     </style>
@@ -365,10 +359,11 @@
                         <input id="dashboardFontSizeRange" type="range" min="75" max="150" step="5" value="100" oninput="setDashboardFontScale(this.value)" aria-label="Ukuran huruf dashboard" class="flex-1 accent-indigo-700">
                         <button id="dashboardFontSizeIncrease" type="button" onclick="adjustDashboardFontSize(1)" aria-label="Perbesar ukuran huruf" class="w-9 h-9 rounded-lg border border-slate-300 bg-slate-50 text-lg font-extrabold text-slate-700 hover:bg-slate-100">+</button>
                     </div>
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[9px] text-slate-400">75% – 150%</span>
-                        <button type="button" onclick="resetDashboardFontSize()" class="text-[10px] font-bold text-indigo-700 underline hover:text-indigo-900">Reset 100%</button>
-                    </div>
+                    <div class="flex items-center justify-between gap-2"><span class="text-[9px] text-slate-400">75% – 150%</span><button type="button" onclick="resetDashboardFontSize()" class="text-[10px] font-bold text-indigo-700 underline">Reset 100%</button></div>
+                    <div class="border-t border-slate-100 pt-2 space-y-2"><div class="text-[10px] font-extrabold text-slate-700">Standar Font Laporan (pt)</div>
+                    <label class="block text-[10px] text-slate-600">Header<select id="dashboardHeaderFontPt" onchange="setDashboardHeaderFontPt(this.value)" class="mt-1 w-full rounded border border-slate-300 bg-white p-2 text-xs"><option value="12">12 pt</option><option value="13">13 pt</option><option value="14" selected>14 pt</option><option value="15">15 pt</option><option value="16">16 pt</option></select></label>
+                    <label class="block text-[10px] text-slate-600">Ringkasan sampai kesimpulan<select id="dashboardContentFontPt" onchange="setDashboardContentFontPt(this.value)" class="mt-1 w-full rounded border border-slate-300 bg-white p-2 text-xs"><option value="12" selected>12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option><option value="15">15 pt</option><option value="16">16 pt</option></select></label>
+                    <button type="button" onclick="resetDashboardReportFonts()" class="text-[10px] font-bold text-indigo-700 underline">Reset font laporan</button></div>
                 </div>
 
                 <!-- FOLDER 2: DIMENSI GRAFIK & VISIBILITAS -->
@@ -895,9 +890,10 @@
                         <div class="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center"><i data-lucide="shield-check" class="w-7 h-7 sm:w-8 sm:h-8"></i></div>
                     </div>
                 </header>
-                <section class="space-y-2"><div><h2 class="text-sm font-extrabold text-slate-800">RINGKASAN KUALITAS</h2></div><div id="operatorKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3"></div></section>
+                <section class="space-y-2"><div><h2 class="text-sm font-extrabold text-slate-800">RINGKASAN KUALITAS</h2></div><div id="operatorKpiGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div></section>
+                <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3 print-avoid-break"><div class="text-center text-sm font-extrabold tracking-wide text-slate-800 border-b border-slate-200 pb-2">GRAFIK TREN & PARETO JENIS REJECT QC FINAL</div><div id="operatorFinalRejectChart" class="chart-full-width w-full" style="height:420px;width:100%;min-height:320px;"></div></section>
                 <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="px-4 py-3 border-b border-slate-100"><h2 class="text-sm font-extrabold text-slate-800">HASIL PRODUKSI & REJECT PER WEEK</h2></div>
+                    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2"><h2 class="text-sm font-extrabold text-slate-800">HASIL PRODUKSI & REJECT PER WEEK</h2><label class="no-print inline-flex items-center gap-2 text-[10px] font-semibold text-slate-600 cursor-pointer"><input id="operatorShowWeeklyDetails" type="checkbox" checked onchange="toggleOperatorWeeklyDetails(this.checked)" class="rounded border-slate-300">Tampilkan W1–W5</label></div>
                     <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-xs border-collapse"><thead class="bg-slate-800 text-white"><tr><th class="text-left px-3 py-2.5">Minggu</th><th class="text-right px-3 py-2.5">Total Produksi</th><th class="text-right px-3 py-2.5">Reject QC Final (Kasus)</th><th class="text-right px-3 py-2.5">Reject QC Final (Pcs)</th><th class="text-right px-3 py-2.5">Sudah Disortir (Pcs)</th><th class="text-right px-3 py-2.5">Belum Disortir (Pcs)</th><th class="text-right px-3 py-2.5">Reject Rate</th></tr></thead><tbody id="operatorWeeklyTable" class="divide-y divide-slate-200"></tbody><tfoot id="operatorWeeklyTableFoot" class="bg-slate-100 font-extrabold text-slate-800"></tfoot></table></div>
                 </section>
                 <section id="operatorRejectFinalTableCard" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
@@ -907,10 +903,7 @@
                     </div>
                     <div id="operatorRejectFinalTable" class="w-full"></div>
                 </section>
-                <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3 print-avoid-break">
-                    <div class="text-center text-sm font-extrabold tracking-wide text-slate-800 border-b border-slate-200 pb-2">GRAFIK TREN & PARETO JENIS REJECT QC FINAL</div>
-                    <div id="operatorFinalRejectChart" class="chart-full-width w-full" style="height:420px;width:100%;"></div>
-                </section>
+                <section id="operatorConclusionCard" class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 space-y-2"><h2 class="text-sm font-extrabold text-[#000C6F]">KESIMPULAN</h2><p id="operatorConclusionText" class="text-sm leading-relaxed text-slate-700"></p></section>
             </div>
         </main>
     </div>
@@ -2453,7 +2446,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
         }
 
     </script>
-    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=79414136"></script>
-    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_fontsize.js?v=78831d4"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operator-layout-1215"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_fontsize.js?v=pt-1215"></script>
 </body>
 </html>
