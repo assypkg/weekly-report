@@ -25,7 +25,7 @@
     <style id="printOrientationStyle">
         @media print {
             @page {
-                size: A4 landscape;
+                size: A4 portrait;
                 margin: 8mm;
             }
         }
@@ -319,8 +319,8 @@
                         <div>
                             <span class="text-[10px] text-slate-500 block mb-1 font-medium">Orientasi Cetak PDF:</span>
                             <select id="selectPrintOrientation" onchange="updatePrintOrientation(this.value)" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-800 text-xs focus:outline-none focus:border-emerald-500 font-semibold">
-                                <option value="landscape" selected>Landscape (Mendatar - Disarankan)</option>
-                                <option value="portrait">Portrait (Tegak)</option>
+                                <option value="landscape">Landscape (Mendatar)</option>
+                                <option value="portrait" selected>Portrait (Tegak)</option>
                             </select>
                         </div>
 
@@ -1003,7 +1003,7 @@
             const sidebar = document.getElementById('sidebarPanel');
             const captureArea = window.getActiveDashboardArea ? window.getActiveDashboardArea() : document.getElementById('captureArea');
             const modeSwitcher = document.getElementById('dashboardModeSwitcher');
-            const orientation = document.getElementById('selectPrintOrientation')?.value || 'landscape';
+            const orientation = document.getElementById('selectPrintOrientation')?.value || 'portrait';
             const pageStyleTag = document.getElementById('printOrientationStyle');
             const originalPageStyle = pageStyleTag ? pageStyleTag.innerHTML : '';
             const isOperatorPrint = window.activeDashboardModeForExport === 'operator';
