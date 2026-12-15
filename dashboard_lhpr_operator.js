@@ -27,7 +27,18 @@
     let rejectFinalTables = defaultRejectFinalTables();
     let rejectFinalTablesScope = "";
     let rejectFinalTargetWeek = "w1";
-    let weeklyDetailsVisible = true;
+    function defaultWeeklyVisibility() {
+        return { w1: true, w2: true, w3: true, w4: true, w5: true };
+    }
+    function normalizeWeeklyVisibility(source, legacyValue) {
+        const result = defaultWeeklyVisibility();
+        WEEKS.forEach(function (week) {
+            if (source && typeof source[week] === "boolean") result[week] = source[week];
+            else if (typeof legacyValue === "boolean") result[week] = legacyValue;
+        });
+        return result;
+    }
+    let weeklyVisibility = defaultWeeklyVisibility();
     let productionCache = { plantKey: "", periodKey: "", weekTotals: {}, status: "Belum diperiksa" };
 
     function normalizeInputs(source) {
@@ -50,7 +61,7 @@
                 rejectFinalTables: rejectFinalTables,
                 rejectFinalTablesScope: rejectFinalTablesScope,
                 rejectFinalTargetWeek: rejectFinalTargetWeek,
-                weeklyDetailsVisible: weeklyDetailsVisible,
+                weeklyVisibility: weeklyVisibility,
                 productionCache: productionCache
             }));
         } catch (error) {
@@ -67,7 +78,7 @@
                 rejectFinalTables = normalizeRejectFinalTables(parsed.rejectFinalTables);
                 rejectFinalTablesScope = String(parsed.rejectFinalTablesScope || "");
                 rejectFinalTargetWeek = WEEKS.indexOf(parsed.rejectFinalTargetWeek) >= 0 ? parsed.rejectFinalTargetWeek : "w1";
-                if (typeof parsed.weeklyDetailsVisible === "boolean") weeklyDetailsVisible = parsed.weeklyDetailsVisible;
+                weeklyVisibility = normalizeWeeklyVisibility(parsed.weeklyVisibility, parsed.weeklyDetailsVisible);
                 if (parsed.productionCache) productionCache = parsed.productionCache;
             }
         } catch (error) {
@@ -76,7 +87,7 @@
 
         if (window.operatorShareExportState) {
             weeklyInputs = normalizeInputs(window.operatorShareExportState.weeklyInputs);
-            if (typeof window.operatorShareExportState.weeklyDetailsVisible === "boolean") weeklyDetailsVisible = window.operatorShareExportState.weeklyDetailsVisible;
+            weeklyVisibility = normalizeWeeklyVisibility(window.operatorShareExportState.weeklyVisibility, window.operatorShareExportState.weeklyDetailsVisible);
             if (window.operatorShareExportState.productionCache) productionCache = window.operatorShareExportState.productionCache;
             rejectFinalTables = normalizeRejectFinalTables(window.operatorShareExportState.rejectFinalTables);
             rejectFinalTablesScope = String(window.operatorShareExportState.rejectFinalTablesScope || "");
@@ -243,6 +254,7 @@
             rejectFinalTargetWeek = week;
             rejectFinalTables = normalizeRejectFinalTables(rejectFinalTables);
             rejectFinalTables[week] = parsed;
+            weeklyVisibility[week] = true;
             const context = periodContext();
             if (context) rejectFinalTablesScope = plantKey() + "|" + context.key;
             persistState();
@@ -486,6 +498,19 @@
         return ["w1"];
     }
 
+    function renderWeekVisibilityControls() {
+        const container = document.getElementById("operatorWeekVisibilityOptions");
+        if (!container) return;
+        container.innerHTML = WEEKS.map(function (week, index) {
+            const checked = weeklyVisibility[week] ? " checked" : "";
+            return '<label class="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 cursor-pointer hover:bg-slate-50">' +
+                '<span class="text-xs font-semibold text-slate-700">Week ' + (index + 1) + '</span>' +
+                '<input type="checkbox" id="operatorWeekVisible_' + week + '" value="' + week + '"' + checked +
+                ' onchange="toggleOperatorWeekVisibility(\'' + week + '\',this.checked)" class="h-4 w-4 rounded border-slate-300 accent-blue-600">' +
+                '</label>';
+        }).join("");
+    }
+
     function renderInputControls() {
         const container = document.getElementById("operatorWeeklyInputsPanel");
         if (!container) return;
@@ -516,8 +541,7 @@
                 '</div></div>';
         });
         container.innerHTML = html;
-        const weeklyVisibilityToggle = document.getElementById("operatorShowWeeklyDetails");
-        if (weeklyVisibilityToggle) weeklyVisibilityToggle.checked = weeklyDetailsVisible;
+        renderWeekVisibilityControls();
         const targetSelect = document.getElementById("operatorRejectFinalWeek");
         if (targetSelect) targetSelect.value = rejectFinalTargetWeek;
         renderRejectFinalTable();
@@ -578,6 +602,7 @@
         let rows = "";
         WEEKS.forEach(function (week) {
             const importedTable = rejectFinalTables[week];
+            if (!weeklyVisibility[week]) return;
             if (!importedTable || !Array.isArray(importedTable.rows) || !importedTable.rows.length) return;
             const item = stats[week];
             const prodText = item.hasProduction ? fmt(item.production) : "Belum ada data";
@@ -597,11 +622,8 @@
         });
         const body = document.getElementById("operatorWeeklyTable");
         if (body) {
-            body.innerHTML = rows;
-            body.classList.toggle("hidden", !weeklyDetailsVisible);
+            body.innerHTML = rows || '<tr><td colspan="7" class="px-3 py-6 text-center text-xs text-slate-400">Pilih minggu yang ingin ditampilkan dan pastikan datanya sudah dipaste.</td></tr>';
         }
-        const weeklyToggle = document.getElementById("operatorShowWeeklyDetails");
-        if (weeklyToggle) weeklyToggle.checked = weeklyDetailsVisible;
         renderRejectFinalTable();
 
         const conclusionNode = document.getElementById("operatorConclusionText");
@@ -742,13 +764,18 @@
         renderOperatorDashboard();
     };
     window.renderOperatorDashboard = renderOperatorDashboard;
-    window.toggleOperatorWeeklyDetails = function(show) {
-        weeklyDetailsVisible = !!show;
-        const body = document.getElementById("operatorWeeklyTable");
-        if (body) body.classList.toggle("hidden", !weeklyDetailsVisible);
-        const toggle = document.getElementById("operatorShowWeeklyDetails");
-        if (toggle) toggle.checked = weeklyDetailsVisible;
+    window.toggleOperatorWeekVisibility = function (week, show) {
+        if (WEEKS.indexOf(week) < 0) return;
+        weeklyVisibility[week] = !!show;
         persistState();
+        renderInputControls();
+        renderOperatorDashboard();
+    };
+    window.toggleOperatorWeeklyDetails = function (show) {
+        WEEKS.forEach(function (week) { weeklyVisibility[week] = !!show; });
+        persistState();
+        renderInputControls();
+        renderOperatorDashboard();
     };
     window.renderOperatorInputControls = renderInputControls;
     window.parseOperatorRejectFinalTable = parseRejectFinalTable;
@@ -764,7 +791,7 @@
             rejectFinalTables: rejectFinalTables,
             rejectFinalTablesScope: rejectFinalTablesScope,
             rejectFinalTargetWeek: rejectFinalTargetWeek,
-            weeklyDetailsVisible: weeklyDetailsVisible,
+            weeklyVisibility: weeklyVisibility,
             productionCache: productionCache,
             activeDashboardMode: window.activeDashboardModeForExport || "meeting"
         };
@@ -775,7 +802,7 @@
         rejectFinalTables = normalizeRejectFinalTables(state.rejectFinalTables);
         rejectFinalTablesScope = String(state.rejectFinalTablesScope || "");
         rejectFinalTargetWeek = WEEKS.indexOf(state.rejectFinalTargetWeek) >= 0 ? state.rejectFinalTargetWeek : "w1";
-        if (typeof state.weeklyDetailsVisible === "boolean") weeklyDetailsVisible = state.weeklyDetailsVisible;
+        weeklyVisibility = normalizeWeeklyVisibility(state.weeklyVisibility, state.weeklyDetailsVisible);
         if (state.productionCache) productionCache = state.productionCache;
         if (state.activeDashboardMode) window.activeDashboardModeForExport = state.activeDashboardMode;
         persistState();
