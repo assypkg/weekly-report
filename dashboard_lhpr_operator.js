@@ -275,51 +275,52 @@
     }
 
     function periodContext() {
-        const source = String(document.getElementById("inputPeriodeText") && document.getElementById("inputPeriodeText").value || "").toUpperCase();
-        const yearMatch = source.match(/\b(20\d{2})\b/);
-        let month = 0;
-        Object.keys(MONTHS).some(function (name) {
-            if (new RegExp("\\b" + name + "\\b").test(source)) {
-                month = MONTHS[name];
-                return true;
-            }
-            return false;
-        });
-        if (!yearMatch || !month) return null;
+        const startInput = document.getElementById("dashboardReportDateStart");
+        const endInput = document.getElementById("dashboardReportDateEnd");
+        let startValue = startInput ? String(startInput.value || "") : "";
+        let endValue = endInput ? String(endInput.value || "") : "";
 
-        const year = Number(yearMatch[1]);
-        const daysInMonth = new Date(year, month, 0).getDate();
-        const rangeMatch = source.match(/\b(\d{1,2})\s*[-–—]\s*(\d{1,2})\b/);
-        const requestedStart = rangeMatch ? Math.max(1, Math.min(daysInMonth, Number(rangeMatch[1]))) : 1;
-        const requestedEnd = rangeMatch ? Math.max(requestedStart, Math.min(daysInMonth, Number(rangeMatch[2]))) : daysInMonth;
-        const pad = function (n) { return String(n).padStart(2, "0"); };
+        // Backward compatibility for older saved dashboards.
+        if (!startValue || !endValue) {
+            const source = String(document.getElementById("inputPeriodeText") && document.getElementById("inputPeriodeText").value || "").toUpperCase();
+            const yearMatch = source.match(/\b(20\d{2})\b/);
+            let month = 0;
+            Object.keys(MONTHS).some(function (name) {
+                if (new RegExp("\\b" + name + "\\b").test(source)) { month = MONTHS[name]; return true; }
+                return false;
+            });
+            const rangeMatch = source.match(/\b(\d{1,2})\s*[-–—]\s*(\d{1,2})\b/);
+            if (!yearMatch || !month || !rangeMatch) return null;
+            const padLegacy = value => String(value).padStart(2, "0");
+            startValue = yearMatch[1] + "-" + padLegacy(month) + "-" + padLegacy(Number(rangeMatch[1]));
+            endValue = yearMatch[1] + "-" + padLegacy(month) + "-" + padLegacy(Number(rangeMatch[2]));
+        }
+
+        const parseDate = function (value) {
+            const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (!match) return null;
+            const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+            const date = new Date(year, month - 1, day);
+            return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+        };
+        const startDate = parseDate(startValue);
+        const endDate = parseDate(endValue);
+        if (!startDate || !endDate || startDate > endDate) return null;
+
+        const pad = value => String(value).padStart(2, "0");
+        const toISO = date => date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
         const weeks = [];
-        let startDay = 1;
+        let cursor = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
         let number = 1;
-
-        // Sama dengan Performance Assembly: Week 1 dimulai tanggal 1,
-        // lalu periode berlanjut Kamis–Rabu. Pembacaan dibatasi ke
-        // rentang tanggal yang tertulis pada header LHPR.
-        while (startDay <= daysInMonth && number <= 5) {
-            let endDay = startDay;
-            while (endDay < daysInMonth) {
-                if (new Date(year, month - 1, endDay).getDay() === 3) break;
-                endDay++;
-            }
-            const clampedStart = Math.max(startDay, requestedStart);
-            const clampedEnd = Math.min(endDay, requestedEnd);
-            if (clampedStart <= clampedEnd) {
-                weeks.push({
-                    key: "w" + number,
-                    startDate: year + "-" + pad(month) + "-" + pad(clampedStart),
-                    endDate: year + "-" + pad(month) + "-" + pad(clampedEnd)
-                });
-            }
-            startDay = endDay + 1;
+        while (cursor <= endDate && number <= 5) {
+            const daysUntilWednesday = (3 - cursor.getDay() + 7) % 7;
+            const segmentEnd = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + daysUntilWednesday);
+            if (segmentEnd > endDate) segmentEnd.setTime(endDate.getTime());
+            weeks.push({ key: "w" + number, startDate: toISO(cursor), endDate: toISO(segmentEnd) });
+            cursor = new Date(segmentEnd.getFullYear(), segmentEnd.getMonth(), segmentEnd.getDate() + 1);
             number++;
         }
-        const periodKey = year + "-" + pad(month) + "-" + pad(requestedStart) + "-" + pad(requestedEnd);
-        return { year: year, month: month, key: periodKey, weeks: weeks };
+        return { startDate: startValue, endDate: endValue, key: startValue + "|" + endValue, weeks: weeks };
     }
 
     function refreshProduction(showAlert) {
@@ -327,7 +328,7 @@
         const plant = plantKey();
 
         if (!context) {
-            productionCache.status = "Periode belum memuat nama bulan dan tahun.";
+            productionCache.status = "Pilih tanggal mulai dan tanggal akhir periode laporan.";
             persistState();
             renderOperatorDashboard();
             if (showAlert) alert("Periode Tanggal perlu memuat nama bulan dan tahun. Contoh: 01-21 OKTOBER 2026.");
@@ -542,7 +543,7 @@
         const weekNode = document.getElementById("operatorWeekBadge");
         const periodNode = document.getElementById("operatorPeriodBadge");
         if (plantNode) plantNode.textContent = plantInput ? plantInput.value : "ASSEMBLY PLANT";
-        if (weekNode) weekNode.textContent = weekInput ? weekInput.value : "WEEK";
+        if (weekNode) weekNode.textContent = "";
         if (periodNode) periodNode.textContent = periodInput ? periodInput.value : "PERIODE";
 
         const stats = {};
