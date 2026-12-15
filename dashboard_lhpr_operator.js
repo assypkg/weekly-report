@@ -700,10 +700,12 @@
                         kode: product.kode || "-",
                         nama: product.nama || "Tanpa Nama",
                         cases: 0,
+                        pcs: 0,
                         rejectTypes: Object.create(null)
                     };
                     const count = parseCountValue(product.totalTemuan);
                     productMap[key].cases += count;
+                    productMap[key].pcs += parseCountValue(product.reject);
                     const cause = String(group.category || "LAINNYA").toUpperCase();
                     productMap[key].rejectTypes[cause] = (productMap[key].rejectTypes[cause] || 0) + count;
                 });
@@ -713,10 +715,12 @@
                     kode: group.kode || "-",
                     nama: group.nama || "Tanpa Nama",
                     cases: 0,
+                    pcs: 0,
                     rejectTypes: Object.create(null)
                 };
                 const cause = String(group.masalah || "LAINNYA").toUpperCase();
                 productMap[key].cases += 1;
+                productMap[key].pcs += parseCountValue(group.jumlah);
                 productMap[key].rejectTypes[cause] = (productMap[key].rejectTypes[cause] || 0) + 1;
             }
         });
