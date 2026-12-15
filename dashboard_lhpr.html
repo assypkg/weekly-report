@@ -319,17 +319,51 @@
         #operatorShareArea [data-lhpr-role="content"], #captureArea [data-lhpr-role="content"] { font-size:var(--lhpr-content-pt,12pt)!important; }
         .point-block-hidden { display: none !important; }
 
+        /* KPI Share ke Operator: tiga latar pastel berbeda, tetap lembut dan kontras. */
+        #operatorKpiGrid .operator-kpi-card {
+            min-width: 0;
+            border-width: 1px !important;
+            border-top-width: 5px !important;
+            border-radius: 14px;
+        }
+        #operatorKpiGrid .operator-kpi-card--production {
+            background-color: #eaf1ff !important;
+            border-color: #c8d7f4 !important;
+            border-top-color: #000C6F !important;
+        }
+        #operatorKpiGrid .operator-kpi-card--reject {
+            background-color: #fff0f1 !important;
+            border-color: #f4cbd1 !important;
+            border-top-color: #e24b63 !important;
+        }
+        #operatorKpiGrid .operator-kpi-card--sorted {
+            background-color: #f1edff !important;
+            border-color: #d8cff5 !important;
+            border-top-color: #7762c8 !important;
+        }
+
         /* Kesimpulan Share ke Operator: instruksi harus jelas terbaca di layar dan PDF. */
-        #operatorConclusionCard > div:first-child h2 {
-            font-size: 1.2rem !important;
+        #operatorShareArea #operatorConclusionCard > div:first-child h2[data-lhpr-role="content"] {
+            font-size: 1.45rem !important;
             letter-spacing: .01em;
         }
-        #operatorConclusionText {
+        #operatorShareArea #operatorConclusionText {
             display: block;
-            font-size: clamp(17px, 1.45vw, 20px) !important;
-            line-height: 1.6 !important;
+            font-size: clamp(19px, 1.65vw, 23px) !important;
+            line-height: 1.58 !important;
             color: #1e293b !important;
             white-space: pre-line;
+        }
+        #operatorShareArea #operatorConclusionText [data-lhpr-role="content"] {
+            font-size: inherit !important;
+            line-height: inherit !important;
+        }
+        #operatorShareArea #operatorConclusionText .operator-conclusion-summary[data-lhpr-role="content"] {
+            font-size: 1.03em !important;
+        }
+        #operatorShareArea #operatorConclusionText .operator-conclusion-heading[data-lhpr-role="content"] {
+            font-size: 1.1em !important;
+            line-height: 1.35 !important;
         }
         #operatorConclusionText .operator-conclusion-summary {
             margin-bottom: .7em;
@@ -375,9 +409,16 @@
             font-weight: 600;
         }
         @media print {
-            #operatorConclusionText {
-                font-size: 13pt !important;
-                line-height: 1.5 !important;
+            #operatorShareArea #operatorConclusionText,
+            #operatorShareArea #operatorConclusionText [data-lhpr-role="content"] {
+                font-size: 15pt !important;
+                line-height: 1.48 !important;
+            }
+            #operatorShareArea #operatorConclusionText .operator-conclusion-heading[data-lhpr-role="content"] {
+                font-size: 16pt !important;
+            }
+            #operatorShareArea #operatorConclusionCard > div:first-child h2[data-lhpr-role="content"] {
+                font-size: 16pt !important;
             }
             #operatorConclusionText .operator-conclusion-group {
                 margin-top: 7pt !important;
@@ -2844,7 +2885,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
     </script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai_config.js?v=ai-conclusion-config-1215"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai.js?v=ai-conclusion-client-1215"></script>
-    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operator-share-instructions-1215"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operator-share-instructions-1215b"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_fontsize.js?v=font-family-inter-times-1215"></script>
 </body>
 </html>
