@@ -39,6 +39,8 @@
         return result;
     }
     let weeklyVisibility = defaultWeeklyVisibility();
+    let operatorConclusionEdited = false;
+    let operatorConclusionOverride = "";
     let productionCache = { plantKey: "", periodKey: "", weekTotals: {}, status: "Belum diperiksa" };
 
     function normalizeInputs(source) {
@@ -62,6 +64,8 @@
                 rejectFinalTablesScope: rejectFinalTablesScope,
                 rejectFinalTargetWeek: rejectFinalTargetWeek,
                 weeklyVisibility: weeklyVisibility,
+                operatorConclusionEdited: operatorConclusionEdited,
+                operatorConclusionOverride: operatorConclusionOverride,
                 productionCache: productionCache
             }));
         } catch (error) {
@@ -79,6 +83,8 @@
                 rejectFinalTablesScope = String(parsed.rejectFinalTablesScope || "");
                 rejectFinalTargetWeek = WEEKS.indexOf(parsed.rejectFinalTargetWeek) >= 0 ? parsed.rejectFinalTargetWeek : "w1";
                 weeklyVisibility = normalizeWeeklyVisibility(parsed.weeklyVisibility, parsed.weeklyDetailsVisible);
+                operatorConclusionEdited = !!parsed.operatorConclusionEdited;
+                operatorConclusionOverride = String(parsed.operatorConclusionOverride || "");
                 if (parsed.productionCache) productionCache = parsed.productionCache;
             }
         } catch (error) {
@@ -88,6 +94,8 @@
         if (window.operatorShareExportState) {
             weeklyInputs = normalizeInputs(window.operatorShareExportState.weeklyInputs);
             weeklyVisibility = normalizeWeeklyVisibility(window.operatorShareExportState.weeklyVisibility, window.operatorShareExportState.weeklyDetailsVisible);
+            operatorConclusionEdited = !!window.operatorShareExportState.operatorConclusionEdited;
+            operatorConclusionOverride = String(window.operatorShareExportState.operatorConclusionOverride || "");
             if (window.operatorShareExportState.productionCache) productionCache = window.operatorShareExportState.productionCache;
             rejectFinalTables = normalizeRejectFinalTables(window.operatorShareExportState.rejectFinalTables);
             rejectFinalTablesScope = String(window.operatorShareExportState.rejectFinalTablesScope || "");
@@ -245,6 +253,10 @@
         const weekSelect = document.getElementById("operatorRejectFinalWeek");
         const week = weekSelect && WEEKS.indexOf(weekSelect.value) >= 0 ? weekSelect.value : rejectFinalTargetWeek;
         const pasteText = textarea ? textarea.value : "";
+        if (typeof window.validasiMetadataLaporan === "function" && !window.validasiMetadataLaporan(true)) {
+            updateRejectFinalPasteStatus("Lengkapi Nama Plant, Label Week Header, serta tanggal mulai dan akhir sebelum memproses data. Teks paste tetap tersimpan.", true);
+            return false;
+        }
         if (!pasteText.trim()) {
             updateRejectFinalPasteStatus("Paste box masih kosong.", true);
             return false;
@@ -348,6 +360,14 @@
     function refreshProduction(showAlert) {
         const context = periodContext();
         const plant = plantKey();
+
+        if (typeof window.validasiMetadataLaporan === "function" && !window.validasiMetadataLaporan(false)) {
+            productionCache.status = "Lengkapi nama plant, label week, dan periode tanggal laporan.";
+            persistState();
+            renderOperatorDashboard();
+            if (showAlert) window.validasiMetadataLaporan(true);
+            return;
+        }
 
         if (!context) {
             productionCache.status = "Pilih tanggal mulai dan tanggal akhir periode laporan.";
@@ -627,9 +647,16 @@
         renderRejectFinalTable();
 
         const conclusionNode = document.getElementById("operatorConclusionText");
-        if (conclusionNode) conclusionNode.textContent = totalRejectPcs > 0
+        const generatedConclusion = totalRejectPcs > 0
             ? "Masih ditemukan " + fmt(totalRejectPcs) + " pcs reject dari " + fmt(totalProduction) + " pcs produksi. Periksa kebersihan, pemasangan komponen, dan hasil lem sebelum produk diteruskan. Pisahkan produk NG."
             : "Belum ada reject QC Final pada data ini. Tetap periksa setiap produk sebelum diteruskan ke proses berikutnya.";
+        if (conclusionNode) {
+            if (operatorConclusionEdited) {
+                if (conclusionNode.innerText !== operatorConclusionOverride) conclusionNode.innerText = operatorConclusionOverride;
+            } else if (conclusionNode.innerText !== generatedConclusion) {
+                conclusionNode.innerText = generatedConclusion;
+            }
+        }
         const source = document.getElementById("operatorProductionSource");
         if (source) {
             source.textContent = productionCache.status || "Produksi diambil dari Performance Assembly.";
@@ -763,6 +790,38 @@
         persistState();
         renderOperatorDashboard();
     };
+    window.updateOperatorConclusion = function (value) {
+        operatorConclusionOverride = String(value == null ? "" : value);
+        operatorConclusionEdited = true;
+        persistState();
+    };
+    window.resetOperatorConclusion = function () {
+        operatorConclusionEdited = false;
+        operatorConclusionOverride = "";
+        persistState();
+        renderOperatorDashboard();
+    };
+    window.resetOperatorShareData = function () {
+        weeklyInputs = defaultInputs();
+        rejectFinalTables = defaultRejectFinalTables();
+        rejectFinalTablesScope = "";
+        rejectFinalTargetWeek = "w1";
+        weeklyVisibility = defaultWeeklyVisibility();
+        operatorConclusionEdited = false;
+        operatorConclusionOverride = "";
+        productionCache = { plantKey: "", periodKey: "", weekTotals: {}, status: "Belum diperiksa" };
+        try { localStorage.removeItem(STATE_KEY); } catch (error) {}
+        window.operatorShareExportState = null;
+        const pasteBox = document.getElementById("operatorRejectFinalPasteBox");
+        if (pasteBox) pasteBox.value = "";
+        const pasteStatus = document.getElementById("operatorRejectFinalPasteStatus");
+        if (pasteStatus) pasteStatus.textContent = "Data sudah dikosongkan. Lengkapi identitas laporan sebelum paste data baru.";
+        const inputStatus = document.getElementById("operatorInputStatus");
+        if (inputStatus) inputStatus.textContent = "Data operator sudah dikosongkan.";
+        renderInputControls();
+        renderOperatorDashboard();
+    };
+
     window.renderOperatorDashboard = renderOperatorDashboard;
     window.toggleOperatorWeekVisibility = function (week, show) {
         if (WEEKS.indexOf(week) < 0) return;
@@ -792,6 +851,8 @@
             rejectFinalTablesScope: rejectFinalTablesScope,
             rejectFinalTargetWeek: rejectFinalTargetWeek,
             weeklyVisibility: weeklyVisibility,
+            operatorConclusionEdited: operatorConclusionEdited,
+            operatorConclusionOverride: operatorConclusionOverride,
             productionCache: productionCache,
             activeDashboardMode: window.activeDashboardModeForExport || "meeting"
         };
@@ -803,6 +864,8 @@
         rejectFinalTablesScope = String(state.rejectFinalTablesScope || "");
         rejectFinalTargetWeek = WEEKS.indexOf(state.rejectFinalTargetWeek) >= 0 ? state.rejectFinalTargetWeek : "w1";
         weeklyVisibility = normalizeWeeklyVisibility(state.weeklyVisibility, state.weeklyDetailsVisible);
+        operatorConclusionEdited = !!state.operatorConclusionEdited;
+        operatorConclusionOverride = String(state.operatorConclusionOverride || "");
         if (state.productionCache) productionCache = state.productionCache;
         if (state.activeDashboardMode) window.activeDashboardModeForExport = state.activeDashboardMode;
         persistState();
