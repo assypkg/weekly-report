@@ -646,17 +646,6 @@
         }
         renderRejectFinalTable();
 
-        const conclusionNode = document.getElementById("operatorConclusionText");
-        const generatedConclusion = totalRejectPcs > 0
-            ? "Masih ditemukan " + fmt(totalRejectPcs) + " pcs reject dari " + fmt(totalProduction) + " pcs produksi. Periksa kebersihan, pemasangan komponen, dan hasil lem sebelum produk diteruskan. Pisahkan produk NG."
-            : "Belum ada reject QC Final pada data ini. Tetap periksa setiap produk sebelum diteruskan ke proses berikutnya.";
-        if (conclusionNode) {
-            if (operatorConclusionEdited) {
-                if (conclusionNode.innerText !== operatorConclusionOverride) conclusionNode.innerText = operatorConclusionOverride;
-            } else if (conclusionNode.innerText !== generatedConclusion) {
-                conclusionNode.innerText = generatedConclusion;
-            }
-        }
         const source = document.getElementById("operatorProductionSource");
         if (source) {
             source.textContent = productionCache.status || "Produksi diambil dari Performance Assembly.";
@@ -688,6 +677,39 @@
                     '<span class="text-[10px] font-extrabold text-[#000C6F] whitespace-nowrap">' + item.cases + ' kasus</span></div>';
             });
             problemNode.innerHTML = problemHtml;
+        }
+
+        const topDefectsForConclusion = problemList.slice(0, 3).map(function (item) {
+            return { name: item.name, cases: item.cases };
+        });
+        const rejectFact = totalRejectPcs > 0
+            ? (totalProduction > 0
+                ? "QC Final menemukan " + fmt(totalRejectPcs) + " pcs reject dari " + fmt(totalProduction) + " pcs hasil produksi."
+                : "QC Final menemukan " + fmt(totalRejectPcs) + " pcs reject.")
+            : "Belum ada jumlah reject QC Final yang tercatat.";
+        const categoryFact = topDefectsForConclusion.length
+            ? "Jenis reject terbanyak: " + topDefectsForConclusion.map(function (item) {
+                return item.name + " (" + item.cases + " kasus)";
+            }).join(", ").replace(/, ([^,]*)$/, " dan $1") + "."
+            : "Jenis reject belum tercatat pada rekap kategori.";
+        const fallbackAction = window.LHPRConclusionAI
+            ? window.LHPRConclusionAI.fallbackActionText(topDefectsForConclusion)
+            : "Periksa produk sesuai standar dan pisahkan produk NG sebelum diteruskan.";
+        const generatedConclusion = [rejectFact, categoryFact, fallbackAction].filter(Boolean).join(" ");
+        window.LHPRCurrentConclusionFacts = {
+            factsText: [rejectFact, categoryFact].join(" "),
+            topDefects: topDefectsForConclusion
+        };
+        const conclusionNode = document.getElementById("operatorConclusionText");
+        if (conclusionNode) {
+            if (operatorConclusionEdited) {
+                if (conclusionNode.innerText !== operatorConclusionOverride) conclusionNode.innerText = operatorConclusionOverride;
+            } else if (conclusionNode.innerText !== generatedConclusion) {
+                conclusionNode.innerText = generatedConclusion;
+            }
+        }
+        if (window.LHPRConclusionAI && typeof window.LHPRConclusionAI.refreshButtonState === "function") {
+            window.LHPRConclusionAI.refreshButtonState();
         }
 
         const productMap = Object.create(null);
@@ -799,6 +821,62 @@
         persistState();
         renderOperatorDashboard();
     };
+    window.generateOperatorAIConclusion = async function () {
+        const button = document.getElementById("operatorAiConclusionButton");
+        const status = document.getElementById("operatorAiConclusionStatus");
+        const currentFacts = window.LHPRCurrentConclusionFacts || {};
+        const ai = window.LHPRConclusionAI;
+
+        if (!ai || typeof ai.generateActionText !== "function" || !ai.isConfigured()) {
+            if (status) {
+                status.textContent = "AI belum dihubungkan. Kesimpulan otomatis berbasis data tetap digunakan.";
+                status.className = "text-[10px] text-amber-700";
+            }
+            return;
+        }
+        if (!Array.isArray(currentFacts.topDefects) || !currentFacts.topDefects.length) {
+            if (status) {
+                status.textContent = "Belum ada jenis reject yang dapat disusun oleh AI.";
+                status.className = "text-[10px] text-slate-500";
+            }
+            return;
+        }
+
+        if (button) {
+            button.disabled = true;
+            button.textContent = "Menyusun...";
+        }
+        if (status) {
+            status.textContent = "AI sedang menyusun kalimat dari kategori reject yang dihitung aplikasi.";
+            status.className = "text-[10px] text-indigo-700";
+        }
+
+        try {
+            // The AI receives only the validated category names. Counts and production figures stay local.
+            const actionText = await ai.generateActionText(currentFacts.topDefects);
+            const finalText = [currentFacts.factsText, actionText].filter(Boolean).join(" ");
+            operatorConclusionOverride = finalText;
+            operatorConclusionEdited = true;
+            persistState();
+            const conclusionNode = document.getElementById("operatorConclusionText");
+            if (conclusionNode) conclusionNode.innerText = finalText;
+            if (status) {
+                status.textContent = "Kalimat AI berhasil dibuat. Angka dan kategori tetap berasal dari data dashboard.";
+                status.className = "text-[10px] text-emerald-700";
+            }
+        } catch (error) {
+            if (status) {
+                status.textContent = (error && error.message) ? error.message : "AI gagal menyusun kalimat. Kesimpulan otomatis tetap digunakan.";
+                status.className = "text-[10px] text-amber-700";
+            }
+        } finally {
+            if (button) {
+                button.disabled = !ai.isConfigured();
+                button.textContent = "Susun kalimat dengan AI";
+            }
+        }
+    };
+
     window.updateOperatorConclusion = function (value) {
         operatorConclusionOverride = String(value == null ? "" : value);
         operatorConclusionEdited = true;
