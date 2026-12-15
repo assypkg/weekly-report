@@ -258,6 +258,9 @@
                         </div>
 
                         <div class="space-y-2">
+                            <label class="block"><span class="text-[10px] text-slate-500 block mb-1 font-medium">Label Week Header:</span>
+                                <input type="text" id="inputWeekText" value="WEEK 3" oninput="updateWeek(this.value)" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-800 text-xs focus:outline-none focus:border-emerald-500 font-semibold">
+                            </label>
                             <span class="text-[10px] text-slate-500 block font-semibold">Periode Laporan:</span>
                             <div class="grid grid-cols-2 gap-2">
                                 <label class="block min-w-0"><span class="text-[10px] text-slate-500 block mb-1">Dari tanggal</span>
@@ -268,7 +271,6 @@
                                 </label>
                             </div>
                             <div id="dashboardReportDateLabel" class="rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-2 text-[11px] font-bold text-emerald-900">01–21 OKTOBER 2026</div>
-                            <input type="hidden" id="inputWeekText" value="">
                             <input type="hidden" id="inputPeriodeText" value="01-21 OKTOBER 2026">
                         </div>
 
@@ -779,7 +781,7 @@
                             <p class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">Laporan Hasil Produk Reject (QC Final)</p>
                             <h1 class="displayPlant text-2xl font-bold tracking-tight mt-0.5" style="font-weight: 700;">ASSEMBLY PLANT ALPHA</h1>
                             <div class="flex items-center space-x-2 mt-2.5">
-                                <span class="displayWeek hidden bg-white text-slate-800 text-xs px-3 py-1 rounded-full font-bold shadow-sm"></span>
+                                <span class="displayWeek bg-white text-slate-800 text-xs px-3 py-1 rounded-full font-bold shadow-sm">WEEK 3</span>
                                 <span class="displayPeriode bg-white/90 text-slate-800 text-xs px-3 py-1 rounded-full font-bold shadow-sm">01-21 OKTOBER 2026</span>
                             </div>
                         </div>
@@ -894,7 +896,7 @@
             <div id="operatorShareArea" class="hidden w-full max-w-[1400px] mx-auto bg-slate-100 rounded-xl border border-slate-200 p-3 sm:p-5 md:p-6 space-y-5">
                 <header class="rounded-2xl overflow-hidden shadow-md text-white" style="background:linear-gradient(115deg,#000C6F 0%,#243B91 55%,#475569 100%);">
                     <div class="px-5 py-5 sm:px-7 sm:py-6 flex items-center justify-between gap-3">
-                        <div class="min-w-0"><p class="text-[10px] sm:text-xs uppercase tracking-[.18em] text-indigo-100 font-bold">Quality Awareness • QC Final</p><h1 id="operatorPlantName" class="text-xl sm:text-2xl font-extrabold mt-1">ASSEMBLY PLANT ALPHA</h1><p class="text-xs sm:text-sm text-indigo-100 mt-1">HASIL PRODUKSI & TEMUAN REJECT QC FINAL</p><div class="flex flex-wrap gap-2 mt-3"><span id="operatorWeekBadge" class="hidden bg-white text-[#000C6F] px-3 py-1 rounded-full text-[10px] font-extrabold"></span><span id="operatorPeriodBadge" class="bg-white/15 border border-white/20 px-3 py-1 rounded-full text-[10px] font-bold">PERIODE</span></div></div>
+                        <div class="min-w-0"><p class="text-[10px] sm:text-xs uppercase tracking-[.18em] text-indigo-100 font-bold">Quality Awareness • QC Final</p><h1 id="operatorPlantName" class="text-xl sm:text-2xl font-extrabold mt-1">ASSEMBLY PLANT ALPHA</h1><p class="text-xs sm:text-sm text-indigo-100 mt-1">HASIL PRODUKSI & TEMUAN REJECT QC FINAL</p><div class="flex flex-wrap gap-2 mt-3"><span id="operatorWeekBadge" class="bg-white text-[#000C6F] px-3 py-1 rounded-full text-[10px] font-extrabold">WEEK 3</span><span id="operatorPeriodBadge" class="bg-white/15 border border-white/20 px-3 py-1 rounded-full text-[10px] font-bold">PERIODE</span></div></div>
                         <div class="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center"><i data-lucide="shield-check" class="w-7 h-7 sm:w-8 sm:h-8"></i></div>
                     </div>
                 </header>
@@ -1593,7 +1595,11 @@
         }
 
         function updatePlant(val) { document.querySelectorAll('.displayPlant').forEach(el => el.innerText = val); }
-        function updateWeek(val) { document.querySelectorAll('.displayWeek').forEach(el => el.innerText = val); }
+        function updateWeek(val) {
+            document.querySelectorAll('.displayWeek').forEach(el => el.innerText = val);
+            const operatorWeekBadge = document.getElementById('operatorWeekBadge');
+            if (operatorWeekBadge) operatorWeekBadge.innerText = val;
+        }
         function updatePeriode(val) { document.querySelectorAll('.displayPeriode').forEach(el => el.innerText = val); }
 
 
@@ -1637,7 +1643,6 @@
                 localStorage.setItem("dashboard_lhpr_report_date_start", startInput.value);
                 localStorage.setItem("dashboard_lhpr_report_date_end", endInput.value);
             } catch (error) {}
-            updateWeek("");
             updatePeriode(display);
             if (typeof renderSemuaData === "function") renderSemuaData();
         }
