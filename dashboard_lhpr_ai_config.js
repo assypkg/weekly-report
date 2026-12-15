@@ -1,9 +1,9 @@
 /*
  * Public browser configuration only.
- * Fill these two values after the Supabase Edge Function is deployed.
+ * The Supabase publishable key is intended for browser use.
  * Never put OPENAI_API_KEY or SUPABASE_SERVICE_ROLE_KEY in this file.
  */
 window.LHPR_AI_CONFIG = window.LHPR_AI_CONFIG || {
-  supabaseUrl: "",
-  publishableKey: ""
+  supabaseUrl: "https://wcsjjdzxnwhzqkqninky.supabase.co",
+  publishableKey: "sb_publishable_UadEwYUBc9Whu3m7VKrF6g_lAjS_Y4U"
 };
