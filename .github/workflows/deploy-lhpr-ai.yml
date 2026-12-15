@@ -29,4 +29,4 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-        run: npx --yes supabase@latest functions deploy lhpr-ai-conclusion --project-ref "$SUPABASE_PROJECT_REF" --yes
+        run: npx --yes supabase@latest functions deploy lhpr-ai-conclusion --remote "$SUPABASE_PROJECT_REF" --yes
