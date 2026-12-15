@@ -437,10 +437,7 @@
         const hasOverride = String(input.productionOverride).trim() !== "";
         const cached = productionCache && productionCache.weekTotals && productionCache.weekTotals[week];
         const hasAuto = !!cached && Number(cached.jobCount) > 0;
-        const hasImportedProduction = importedTableExists;
-        const production = hasImportedProduction
-            ? parseCountValue(importedTable.totalProduction)
-            : (hasOverride ? parseCountValue(input.productionOverride) : (hasAuto ? parseCountValue(cached.actualQty) : null));
+        const production = hasAuto ? parseCountValue(cached.actualQty) : (hasOverride ? parseCountValue(input.productionOverride) : null);
         const hasSorted = String(input.rejectSorted).trim() !== "";
         const sorted = hasSorted ? parseCountValue(input.rejectSorted) : null;
 
@@ -448,7 +445,7 @@
             week: week,
             production: production,
             hasProduction: production !== null,
-            productionSource: hasImportedProduction ? "Rekap Sementara Reject Final" : (hasOverride ? "Manual" : (hasAuto ? "Performance" : "Belum tersedia")),
+            productionSource: hasAuto ? "Performance" : (hasOverride ? "Manual (cadangan)" : "Belum tersedia"),
             cases: cases,
             pcs: pcs,
             autoPcs: autoPcs,
@@ -553,30 +550,12 @@
         const sortedTotal = sortedStats.reduce(function (sum, item) { return sum + item.sorted; }, 0);
         const fmt = function (value) { return Number(value || 0).toLocaleString("id-ID"); };
         const totalRejectPcs = selectedStats.reduce(function (sum, item) { return sum + item.pcs; }, 0);
-        const meetingKpis = document.getElementById("kpiBlockFinal");
-        let meetingKpiHtml = meetingKpis ? meetingKpis.innerHTML : "";
-        if (meetingKpiHtml) {
-            const kpiTemp = document.createElement("div");
-            kpiTemp.innerHTML = meetingKpiHtml;
-            const kpiCards = kpiTemp.querySelectorAll(".kpi-card-item");
-            if (kpiCards.length >= 3) kpiCards[2].classList.add("operator-kpi-critical");
-            const totalRejectPcsSpan = kpiCards.length ? kpiCards[0].querySelector("span.text-2xl") : null;
-            if (totalRejectPcsSpan) {
-                totalRejectPcsSpan.innerHTML = fmt(totalRejectPcs) + ' <span class="text-xs font-semibold text-slate-500">pcs</span>';
-            }
-            meetingKpiHtml = kpiTemp.innerHTML;
-        }
-        const extraKpis =
-            '<div class="bg-white rounded-xl border border-slate-200 border-t-4 border-t-[#000C6F] p-4 shadow-sm flex flex-col justify-between">' +
-            '<div class="flex items-center justify-between"><span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Total Produksi</span><i data-lucide="factory" class="w-4 h-4 text-[#000C6F]"></i></div>' +
-            '<div class="text-xl sm:text-2xl font-extrabold text-[#000C6F] mt-3">' + (knownProductionWeeks ? fmt(totalProduction) + " pcs" : "Belum tersedia") + '</div>' +
-            '<div class="text-[9px] text-slate-500 mt-1">' + knownProductionWeeks + "/" + selectedStats.length + ' minggu memiliki data produksi</div></div>' +
-            '<div class="bg-white rounded-xl border border-slate-200 border-t-4 border-t-indigo-500 p-4 shadow-sm flex flex-col justify-between">' +
-            '<div class="flex items-center justify-between"><span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Reject Sudah Disortir</span><i data-lucide="list-checks" class="w-4 h-4 text-indigo-600"></i></div>' +
-            '<div class="text-xl sm:text-2xl font-extrabold text-indigo-700 mt-3">' + (sortedStats.length ? fmt(sortedTotal) + " pcs" : "Belum diinput") + '</div>' +
-            '<div class="text-[9px] text-slate-500 mt-1">' + sortedStats.length + "/" + selectedStats.length + ' minggu telah diisi</div></div>';
+        const totalRejectCases = selectedStats.reduce(function (sum, item) { return sum + item.cases; }, 0);
         const kpiGrid = document.getElementById("operatorKpiGrid");
-        if (kpiGrid) kpiGrid.innerHTML = extraKpis + meetingKpiHtml;
+        if (kpiGrid) kpiGrid.innerHTML =
+            '<div class="bg-white rounded-xl border border-slate-200 border-t-4 border-t-[#000C6F] p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Total Produksi</div><div class="text-2xl font-extrabold text-[#000C6F] mt-2">' + (knownProductionWeeks ? fmt(totalProduction) + ' pcs' : 'Belum tersedia') + '</div><div class="text-xs text-slate-500 mt-1">Sumber: Performance Assembly</div></div>' +
+            '<div class="bg-white rounded-xl border border-slate-200 border-t-4 border-t-rose-500 p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Total Reject QC Final</div><div class="text-2xl font-extrabold text-rose-700 mt-2">' + fmt(totalRejectPcs) + ' pcs</div><div class="text-xs font-semibold text-slate-500 mt-1">' + fmt(totalRejectCases) + ' kasus ditemukan</div></div>' +
+            '<div class="bg-white rounded-xl border border-slate-200 border-t-4 border-t-indigo-500 p-4 shadow-sm"><div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">Reject Sudah Disortir</div><div class="text-2xl font-extrabold text-indigo-700 mt-2">' + (sortedStats.length ? fmt(sortedTotal) + ' pcs' : 'Belum diinput') + '</div><div class="text-xs text-slate-500 mt-1">' + sortedStats.length + '/' + selectedStats.length + ' minggu telah diisi</div></div>';
 
         let rows = "";
         WEEKS.forEach(function (week) {
@@ -598,6 +577,8 @@
         });
         const body = document.getElementById("operatorWeeklyTable");
         if (body) body.innerHTML = rows;
+        const weeklyToggle = document.getElementById("operatorShowWeeklyDetails");
+        if (body && weeklyToggle) body.classList.toggle("hidden", !weeklyToggle.checked);
         renderRejectFinalTable();
 
         const allProduction = WEEKS.map(function (week) { return stats[week]; })
@@ -619,6 +600,10 @@
             '<td class="px-3 py-3 text-right">' + (allSortedStats.length ? fmt(allRemaining) + " pcs" : "—") + '</td>' +
             '<td class="px-3 py-3 text-right">' + (totalRate === null ? "—" : totalRate.toFixed(2).replace(".", ",") + "%") + '</td></tr>';
 
+        const conclusionNode = document.getElementById("operatorConclusionText");
+        if (conclusionNode) conclusionNode.textContent = totalRejectPcs > 0
+            ? "Masih ditemukan " + fmt(totalRejectPcs) + " pcs reject dari " + fmt(totalProduction) + " pcs produksi. Periksa kebersihan, pemasangan komponen, dan hasil lem sebelum produk diteruskan. Pisahkan produk NG."
+            : "Belum ada reject QC Final pada data ini. Tetap periksa setiap produk sebelum diteruskan ke proses berikutnya.";
         const source = document.getElementById("operatorProductionSource");
         if (source) {
             source.textContent = productionCache.status || "Produksi diambil dari Performance Assembly.";
@@ -753,6 +738,7 @@
         renderOperatorDashboard();
     };
     window.renderOperatorDashboard = renderOperatorDashboard;
+    window.toggleOperatorWeeklyDetails = function(show) { const body=document.getElementById("operatorWeeklyTable"); if(body)body.classList.toggle("hidden",!show); };
     window.renderOperatorInputControls = renderInputControls;
     window.parseOperatorRejectFinalTable = parseRejectFinalTable;
     window.processOperatorRejectFinalPaste = function () { return processRejectFinalPaste(false); };
