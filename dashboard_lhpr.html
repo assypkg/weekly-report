@@ -924,7 +924,14 @@
                     <div id="operatorRejectFinalTable" class="w-full"></div>
                 </section>
                 <section id="operatorConclusionCard" class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 space-y-2">
-                    <div class="flex items-center justify-between gap-3"><h2 class="text-sm font-extrabold text-[#000C6F]">KESIMPULAN</h2><button type="button" onclick="resetOperatorConclusion()" class="no-print text-[10px] font-bold text-indigo-700 underline">Kembalikan otomatis</button></div>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h2 class="text-sm font-extrabold text-[#000C6F]">KESIMPULAN</h2>
+                        <div class="no-print flex flex-wrap items-center gap-3">
+                            <button id="operatorAiConclusionButton" type="button" disabled onclick="generateOperatorAIConclusion()" class="rounded-lg bg-indigo-700 px-3 py-1.5 text-[10px] font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-300">Susun kalimat dengan AI</button>
+                            <button type="button" onclick="resetOperatorConclusion()" class="text-[10px] font-bold text-indigo-700 underline">Kembalikan otomatis</button>
+                        </div>
+                    </div>
+                    <div id="operatorAiConclusionStatus" class="no-print text-[10px] text-slate-500">AI belum dihubungkan. Kesimpulan otomatis berbasis data tetap aktif.</div>
                     <div id="operatorConclusionText" contenteditable="true" role="textbox" aria-label="Edit kesimpulan" aria-multiline="true" spellcheck="true" oninput="updateOperatorConclusion(this.innerText)" title="Klik teks kesimpulan untuk mengedit langsung" class="text-sm leading-relaxed text-slate-700 min-h-[48px] rounded-md outline-none focus:ring-2 focus:ring-indigo-200 p-1"></div>
                 </section>
             </div>
@@ -2635,7 +2642,9 @@ function renderRekapProdukSection(tableNumber, data, tone) {
         }
 
     </script>
-    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=top3-items-restored-final-1215"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai_config.js?v=ai-conclusion-config-1215"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai.js?v=ai-conclusion-client-1215"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=ai-conclusion-integration-1215"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_fontsize.js?v=pt-1215"></script>
 </body>
 </html>
