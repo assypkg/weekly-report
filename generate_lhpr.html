@@ -391,17 +391,24 @@
         // Temukan kolom status berdasarkan nama header, bukan nomor kolom tetap.
         // Ini menjaga pembacaan tetap benar ketika urutan kolom export ERP berubah.
         let nourutSortirColumnIndex = -1;
+        let noLHPRColumnIndex = -1;
         for (let headerRowIndex = 0; headerRowIndex < Math.min(rows.length, 15); headerRowIndex++) {
             let headerCells = Array.from(rows[headerRowIndex].querySelectorAll('td, th'));
-            let foundIndex = headerCells.findIndex(cell =>
+            let normalizedHeaders = headerCells.map(cell =>
                 String(cell.innerText || cell.textContent || '')
                     .toLowerCase()
-                    .replace(/[^a-z0-9]/g, '') === 'nourutsortir'
+                    .replace(/[^a-z0-9]/g, '')
             );
-            if (foundIndex !== -1) {
-                nourutSortirColumnIndex = foundIndex;
-                break;
-            }
+
+            let statusIndex = normalizedHeaders.findIndex(header => header === 'nourutsortir');
+            let noLhprIndex = normalizedHeaders.findIndex(header =>
+                header === 'nolhpr' || header === 'nomorl hpr'.replace(/[^a-z0-9]/g, '')
+            );
+
+            if (statusIndex !== -1) nourutSortirColumnIndex = statusIndex;
+            if (noLhprIndex !== -1) noLHPRColumnIndex = noLhprIndex;
+
+            if (nourutSortirColumnIndex !== -1 && noLHPRColumnIndex !== -1) break;
         }
         
         for(let i = 2; i < rows.length; i++) {
@@ -413,6 +420,14 @@
                 if(!itemCode || itemCode === 'Item Code' || itemCode === 'NaN') continue;
                 
                 currentReport = {
+                    noLHPR: (() => {
+                        let noLhprCell = noLHPRColumnIndex >= 0
+                            ? cells[noLHPRColumnIndex]
+                            : cells[1];
+                        return noLhprCell
+                            ? String(noLhprCell.innerText || noLhprCell.textContent || '').trim()
+                            : '';
+                    })(),
                     tgl: cells[2] ? cells[2].innerText.trim() : "",
                     plant: cells[3] ? cells[3].innerText.trim() : "",
                     unit: cells[4] ? cells[4].innerText.trim() : "",
@@ -496,6 +511,7 @@
 
         let rekap = {}; 
         let defectsByMasalah = {};
+        let lhprStatusRows = [];
 
         data.forEach(g => {
             let baseRejectQty = g.qtyReject;
@@ -529,6 +545,17 @@
                 rekap[ic].qtySudahSortir += (Number(baseRejectQty) || 0);
             } else {
                 rekap[ic].qtyStatusTidakTerbaca += (Number(baseRejectQty) || 0);
+            }
+
+            if (normalizedNourutSortir === 'OPEN' || normalizedNourutSortir === 'CLOSED') {
+                lhprStatusRows.push({
+                    status: normalizedNourutSortir,
+                    noLHPR: String(g.noLHPR || '').trim(),
+                    kaLine: String(g.kaLine || '').trim(),
+                    itemCode: String(g.itemCode || '').trim(),
+                    itemName: String(g.itemName || '').trim(),
+                    tgl: String(g.tgl || '').trim()
+                });
             }
 
             g.defects.forEach(d => {
@@ -806,6 +833,56 @@
             });
         }
 
+        // Daftar LHPR ditampilkan paling bawah setelah seluruh rekap masalah/Ka. Line.
+        // Open diletakkan lebih dahulu agar LHPR yang perlu ditindaklanjuti mudah ditemukan.
+        aoaRekap.push([]);
+        aoaRekap.push([]);
+
+        let lhprStatusTitleRow = aoaRekap.length;
+        mergesRekap.push({ s: { r: lhprStatusTitleRow, c: 0 }, e: { r: lhprStatusTitleRow, c: 4 } });
+        aoaRekap.push(['DAFTAR LHPR BERDASARKAN STATUS SORTIR', '', '', '', '']);
+
+        let lhprStatusHeaderRow = aoaRekap.length;
+        aoaRekap.push([
+            'STATUS LHPR',
+            'NO. LHPR',
+            'KA. LINE',
+            'KODE ITEM',
+            'NAMA PRODUK'
+        ]);
+
+        let lhprStatusStartRow = aoaRekap.length;
+        let sortedLhprStatusRows = lhprStatusRows.slice().sort((a, b) => {
+            const statusRank = status => status === 'OPEN' ? 0 : 1;
+            return statusRank(a.status) - statusRank(b.status) ||
+                a.kaLine.localeCompare(b.kaLine) ||
+                a.noLHPR.localeCompare(b.noLHPR);
+        });
+
+        if (sortedLhprStatusRows.length > 0) {
+            sortedLhprStatusRows.forEach(item => {
+                aoaRekap.push([
+                    item.status,
+                    item.noLHPR || 'NO LHPR TIDAK TERISI',
+                    item.kaLine || 'TIDAK TERISI',
+                    item.itemCode || 'TIDAK TERISI',
+                    item.itemName || 'TIDAK TERISI'
+                ]);
+            });
+        } else {
+            let emptyStatusRow = aoaRekap.length;
+            aoaRekap.push(['Tidak ada LHPR dengan status Open/Closed', '', '', '', '']);
+            mergesRekap.push({ s: { r: emptyStatusRow, c: 0 }, e: { r: emptyStatusRow, c: 4 } });
+        }
+
+        let lhprStatusEndRow = aoaRekap.length - 1;
+        let lhprStatusTableStructure = {
+            titleRow: lhprStatusTitleRow,
+            headerRow: lhprStatusHeaderRow,
+            startRow: lhprStatusStartRow,
+            endRow: lhprStatusEndRow
+        };
+
         return {
             data: aoaData,
             rekap: aoaRekap,
@@ -813,12 +890,13 @@
             nMasalah: nMasalah,
             sortingTableStructure: sortingTableStructure,
             problemTablesStructure: problemTablesStructure,
+            lhprStatusTableStructure: lhprStatusTableStructure,
             mergesData: mergesData,
             mergesRekap: mergesRekap
         };
     }
 
-    const applyBordersAndStyle = (ws, isRekap, nItems, nMasalah, sortingTableStructure, problemTablesStructure) => {
+    const applyBordersAndStyle = (ws, isRekap, nItems, nMasalah, sortingTableStructure, lhprStatusTableStructure, problemTablesStructure) => {
         const range = XLSX.utils.decode_range(ws['!ref']);
         
         let t1Header = 2;
@@ -873,6 +951,16 @@
                                 isHeader = true;
                             }
                         }
+                    }
+
+                    if (lhprStatusTableStructure &&
+                        R >= lhprStatusTableStructure.titleRow &&
+                        R <= lhprStatusTableStructure.endRow &&
+                        C <= 4) {
+                        applyBorder = true;
+                    }
+                    if (lhprStatusTableStructure && R === lhprStatusTableStructure.headerRow) {
+                        isHeader = true;
                     }
                 }
 
@@ -938,6 +1026,32 @@
                     cell.s.font = { name: "Arial", sz: 11, bold: true, color: { rgb: "0A2540" } };
                 }
 
+                if (isRekap && lhprStatusTableStructure &&
+                    R === lhprStatusTableStructure.titleRow && C === 0) {
+                    if(!cell) { ws[cellRef] = {t: 's', v: ''}; cell = ws[cellRef]; }
+                    if(!cell.s) cell.s = {};
+                    cell.s.font = { name: "Arial", sz: 11, bold: true, color: { rgb: "0A2540" } };
+                }
+
+                if (isRekap && lhprStatusTableStructure &&
+                    R >= lhprStatusTableStructure.startRow &&
+                    R <= lhprStatusTableStructure.endRow &&
+                    cell) {
+                    if (C >= 1 && C <= 4) {
+                        if(!cell.s) cell.s = {};
+                        cell.s.alignment = { horizontal: "left", vertical: "center", wrapText: true };
+                    }
+                    if (C === 0 && cell.v === 'OPEN') {
+                        if(!cell.s) cell.s = {};
+                        cell.s.fill = { fgColor: { rgb: "FCE4D6" } };
+                        cell.s.font = { name: "Arial", sz: 10, bold: true, color: { rgb: "9C0006" } };
+                    } else if (C === 0 && cell.v === 'CLOSED') {
+                        if(!cell.s) cell.s = {};
+                        cell.s.fill = { fgColor: { rgb: "E2F0D9" } };
+                        cell.s.font = { name: "Arial", sz: 10, bold: true, color: { rgb: "375623" } };
+                    }
+                }
+
                 if (isRekap && problemTablesStructure) {
                     for(let pt of problemTablesStructure) {
                         if (R === pt.titleRow && C === 0) {
@@ -991,8 +1105,8 @@
             if(sheets.mergesData && sheets.mergesData.length > 0) wsData['!merges'] = sheets.mergesData;
             if(sheets.mergesRekap && sheets.mergesRekap.length > 0) wsRekap['!merges'] = sheets.mergesRekap;
             
-            applyBordersAndStyle(wsData, false, sheets.nItems, sheets.nMasalah, null, sheets.problemTablesStructure);
-            applyBordersAndStyle(wsRekap, true, sheets.nItems, sheets.nMasalah, sheets.sortingTableStructure, sheets.problemTablesStructure);
+            applyBordersAndStyle(wsData, false, sheets.nItems, sheets.nMasalah, null, null, sheets.problemTablesStructure);
+            applyBordersAndStyle(wsRekap, true, sheets.nItems, sheets.nMasalah, sheets.sortingTableStructure, sheets.lhprStatusTableStructure, sheets.problemTablesStructure);
             
             wsData['!cols'] = [
                 {wch: 12}, {wch: 5}, {wch: 10}, {wch: 12}, {wch: 15}, {wch: 35}, 
