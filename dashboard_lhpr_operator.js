@@ -913,8 +913,12 @@
             ? "Mode Operator: ringkasan produksi, temuan QC Final, dan pengingat ketelitian kerja."
             : "Mode Meeting: analisis lengkap untuk evaluasi manajemen dan QC.";
 
-        if (selected === "operator") refreshProduction(false);
-        else renderOperatorDashboard();
+        if (selected === "operator") {
+            refreshProduction(false);
+        } else if (typeof window.renderSemuaData === "function") {
+            // Gambar ulang laporan Meeting sekali saat dibuka kembali, bukan saat data diubah di mode Operator.
+            window.renderSemuaData();
+        }
     }
 
     function getActiveArea() {
@@ -1086,8 +1090,8 @@
     if (typeof window.renderSemuaData === "function" && !window.__operatorRenderWrapped) {
         const originalRender = window.renderSemuaData;
         window.renderSemuaData = function () {
+            // Fungsi utama sudah memilih render sesuai mode yang sedang aktif.
             originalRender.apply(this, arguments);
-            if (window.activeDashboardModeForExport === "operator") renderOperatorDashboard();
         };
         window.__operatorRenderWrapped = true;
     }
