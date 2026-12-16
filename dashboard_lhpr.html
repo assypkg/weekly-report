@@ -1817,6 +1817,11 @@
         }
 
         function renderSemuaData() {
+            // Saat mode Operator aktif, jangan gambar ulang dashboard Meeting yang sedang tersembunyi.
+            if (window.activeDashboardModeForExport === 'operator') {
+                if (window.renderOperatorDashboard) window.renderOperatorDashboard();
+                return;
+            }
             renderKpiCards('final');
             renderKpiCards('line');
             renderTabel1();
@@ -1829,16 +1834,18 @@
 
         // Render parsial: hanya area yang datanya berubah.
         function renderFinalDataOnly() {
+            if (window.activeDashboardModeForExport === 'operator') {
+                if (window.renderOperatorDashboard) window.renderOperatorDashboard();
+                return;
+            }
             renderKpiCards('final');
             renderTabel1();
             renderTabel2();
-            if (window.activeDashboardModeForExport === 'operator' && window.renderOperatorDashboard) {
-                window.renderOperatorDashboard();
-            }
             lucide.createIcons();
         }
 
         function renderLineDataOnly() {
+            if (window.activeDashboardModeForExport === 'operator') return;
             renderKpiCards('line');
             renderTabel3();
             renderTabel4();
@@ -2277,7 +2284,7 @@
                 if (visibleWeeks1.w4) totalRowHtml += `<td class="py-2 px-2 text-center border border-slate-300">${sumW.w4}</td>`;
                 if (visibleWeeks1.w5) totalRowHtml += `<td class="py-2 px-2 text-center border border-slate-300">${sumW.w5}</td>`;
                 totalRowHtml += `<td class="py-2 px-2 text-center border border-slate-300 text-emerald-800 bg-emerald-200">${sumW.total}</td></tr>`;
-                tbody.innerHTML += totalRowHtml;
+                tbody.insertAdjacentHTML('beforeend', totalRowHtml);
             }
             drawCombinedColumnChart(dashboardSummaryFinal, 'containerHistogram', visibleWeeks1, 'DATA REJECT QC FINAL');
         }
@@ -2731,7 +2738,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
                 if (visibleWeeks3.w4) totalRowHtml += `<td class="py-2 px-2 text-center border border-slate-300">${sumW.w4}</td>`;
                 if (visibleWeeks3.w5) totalRowHtml += `<td class="py-2 px-2 text-center border border-slate-300">${sumW.w5}</td>`;
                 totalRowHtml += `<td class="py-2 px-2 text-center border border-slate-300 text-blue-800 bg-blue-200">${sumW.total}</td></tr>`;
-                tbody.innerHTML += totalRowHtml;
+                tbody.insertAdjacentHTML('beforeend', totalRowHtml);
             }
             drawCombinedColumnChart(dashboardSummaryLine, 'containerHistogramLine', visibleWeeks3, 'DATA REJECT QC LINE');
         }
