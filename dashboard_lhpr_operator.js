@@ -40,6 +40,7 @@
         return result;
     }
     let weeklyVisibility = defaultWeeklyVisibility();
+    let operatorParetoWeek = "w1";
     let operatorConclusionEdited = false;
     let operatorConclusionOverride = "";
     let productionCache = { plantKey: "", periodKey: "", weekTotals: {}, status: "Belum diperiksa" };
@@ -67,6 +68,7 @@
                 rejectFinalTablesScope: rejectFinalTablesScope,
                 rejectFinalTargetWeek: rejectFinalTargetWeek,
                 weeklyVisibility: weeklyVisibility,
+                operatorParetoWeek: operatorParetoWeek,
                 operatorConclusionFormatVersion: CONCLUSION_FORMAT_VERSION,
                 operatorConclusionEdited: operatorConclusionEdited,
                 operatorConclusionOverride: operatorConclusionOverride,
@@ -111,6 +113,7 @@
                 rejectFinalTablesScope = String(parsed.rejectFinalTablesScope || "");
                 rejectFinalTargetWeek = WEEKS.indexOf(parsed.rejectFinalTargetWeek) >= 0 ? parsed.rejectFinalTargetWeek : "w1";
                 weeklyVisibility = normalizeWeeklyVisibility(parsed.weeklyVisibility, parsed.weeklyDetailsVisible);
+                operatorParetoWeek = WEEKS.indexOf(parsed.operatorParetoWeek) >= 0 ? parsed.operatorParetoWeek : "w1";
                 restoreConclusionState(parsed);
                 if (parsed.productionCache) productionCache = parsed.productionCache;
             }
@@ -121,6 +124,8 @@
         if (window.operatorShareExportState) {
             weeklyInputs = normalizeInputs(window.operatorShareExportState.weeklyInputs);
             weeklyVisibility = normalizeWeeklyVisibility(window.operatorShareExportState.weeklyVisibility, window.operatorShareExportState.weeklyDetailsVisible);
+            operatorParetoWeek = WEEKS.indexOf(window.operatorShareExportState.operatorParetoWeek) >= 0
+                ? window.operatorShareExportState.operatorParetoWeek : operatorParetoWeek;
             restoreConclusionState(window.operatorShareExportState);
             if (window.operatorShareExportState.productionCache) productionCache = window.operatorShareExportState.productionCache;
             rejectFinalTables = normalizeRejectFinalTables(window.operatorShareExportState.rejectFinalTables);
@@ -548,6 +553,18 @@
         return ["w1"];
     }
 
+    function renderOperatorParetoWeekSelector() {
+        WEEKS.forEach(function (week) {
+            const button = document.getElementById("operatorParetoWeek_" + week);
+            if (!button) return;
+            const active = week === operatorParetoWeek;
+            button.className = active
+                ? "rounded-lg border border-indigo-700 bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white shadow-sm"
+                : "rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50";
+            button.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+    }
+
     function renderWeekVisibilityControls() {
         const container = document.getElementById("operatorWeekVisibilityOptions");
         if (!container) return;
@@ -703,6 +720,7 @@
         if (plantNode) plantNode.textContent = plantInput ? plantInput.value : "ASSEMBLY PLANT";
         if (weekNode) weekNode.textContent = weekInput ? weekInput.value : "WEEK";
         if (periodNode) periodNode.textContent = periodInput ? periodInput.value : "PERIODE";
+        renderOperatorParetoWeekSelector();
 
         const stats = {};
         WEEKS.forEach(function (week) { stats[week] = getStats(week); });
@@ -884,7 +902,7 @@
 
         if (window.activeDashboardModeForExport === "operator" &&
             typeof window.drawOperatorFinalRejectChart === "function") {
-            window.drawOperatorFinalRejectChart();
+            window.drawOperatorFinalRejectChart(operatorParetoWeek);
         }
         if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();
     }
@@ -1020,6 +1038,7 @@
         rejectFinalTablesScope = "";
         rejectFinalTargetWeek = "w1";
         weeklyVisibility = defaultWeeklyVisibility();
+        operatorParetoWeek = "w1";
         operatorConclusionEdited = false;
         operatorConclusionOverride = "";
         productionCache = { plantKey: "", periodKey: "", weekTotals: {}, status: "Belum diperiksa" };
@@ -1036,6 +1055,16 @@
     };
 
     window.renderOperatorDashboard = renderOperatorDashboard;
+    window.setOperatorParetoWeek = function (week) {
+        if (WEEKS.indexOf(week) < 0) return;
+        operatorParetoWeek = week;
+        persistState();
+        renderOperatorParetoWeekSelector();
+        if (window.activeDashboardModeForExport === "operator" &&
+            typeof window.drawOperatorFinalRejectChart === "function") {
+            window.drawOperatorFinalRejectChart(operatorParetoWeek);
+        }
+    };
     window.toggleOperatorWeekVisibility = function (week, show) {
         if (WEEKS.indexOf(week) < 0) return;
         weeklyVisibility[week] = !!show;
@@ -1064,6 +1093,7 @@
             rejectFinalTablesScope: rejectFinalTablesScope,
             rejectFinalTargetWeek: rejectFinalTargetWeek,
             weeklyVisibility: weeklyVisibility,
+            operatorParetoWeek: operatorParetoWeek,
             operatorConclusionFormatVersion: CONCLUSION_FORMAT_VERSION,
             operatorConclusionEdited: operatorConclusionEdited,
             operatorConclusionOverride: operatorConclusionOverride,
@@ -1078,6 +1108,7 @@
         rejectFinalTablesScope = String(state.rejectFinalTablesScope || "");
         rejectFinalTargetWeek = WEEKS.indexOf(state.rejectFinalTargetWeek) >= 0 ? state.rejectFinalTargetWeek : "w1";
         weeklyVisibility = normalizeWeeklyVisibility(state.weeklyVisibility, state.weeklyDetailsVisible);
+        operatorParetoWeek = WEEKS.indexOf(state.operatorParetoWeek) >= 0 ? state.operatorParetoWeek : "w1";
         restoreConclusionState(state);
         if (state.productionCache) productionCache = state.productionCache;
         if (state.activeDashboardMode) window.activeDashboardModeForExport = state.activeDashboardMode;
