@@ -1874,7 +1874,8 @@
             const sectionNames = { 1: "QC Final", 2: "Rekap Final", 3: "QC Line", 4: "Rekap Line" };
             if (confirm(`Apakah Anda yakin ingin menghapus data ${sectionNames[sectionId]}?`)) {
                 if (sectionId === 1) dataTabel1 = []; if (sectionId === 2) dataTabel2 = []; if (sectionId === 3) dataTabel3 = []; if (sectionId === 4) dataTabel4 = [];
-                renderSemuaData();
+                if (sectionId === 1 || sectionId === 2) renderFinalDataOnly();
+                else renderLineDataOnly();
             }
         }
 
@@ -2264,7 +2265,7 @@
                         <div class="bg-slate-50 p-1.5 rounded border border-emerald-100 text-xs space-y-1 shadow-sm flex items-center justify-between">
                             <span class="truncate max-w-[170px] font-medium text-slate-700">${index + 1}. ${item.masalah}</span>
                             <button onclick="hapusBarisRingkasan(1, ${index}, ${JSON.stringify(item.masalah)});" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
-                        </div>`;
+                        </div>`);
                     }
                 });
 
@@ -2718,7 +2719,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
                         <div class="bg-slate-50 p-1.5 rounded border border-blue-100 text-xs space-y-1 shadow-sm flex items-center justify-between">
                             <span class="truncate max-w-[170px] font-medium text-slate-700">${index + 1}. ${item.masalah}</span>
                             <button onclick="hapusBarisRingkasan(3, ${index}, ${JSON.stringify(item.masalah)});" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
-                        </div>`;
+                        </div>`);
                     }
                 });
 
