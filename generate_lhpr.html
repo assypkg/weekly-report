@@ -1104,9 +1104,13 @@
         ws['!rows'][0] = { hpt: 24 };
         ws['!rows'][2] = { hpt: 30 };
         sortedRows.forEach((item, index) => {
-            const lineCount = Math.max(1, String(item.detail || '').split('\\n').length);
+            const lineCount = Math.max(1, String(item.detail || '').split(/\r?\n/).length);
             ws['!rows'][index + 3] = { hpt: Math.min(110, Math.max(24, 18 + lineCount * 15)) };
         });
+
+        // Filter Excel aktif untuk memudahkan pencarian status, Ka. Line, dan item.
+        const lastFilterRow = Math.max(3, sortedRows.length + 3);
+        ws['!autofilter'] = { ref: 'A3:H' + lastFilterRow };
 
         return ws;
     }
