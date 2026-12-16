@@ -890,6 +890,7 @@
     }
 
     function switchMode(mode) {
+        const previous = window.activeDashboardModeForExport === "operator" ? "operator" : "meeting";
         const selected = mode === "operator" ? "operator" : "meeting";
         window.activeDashboardModeForExport = selected;
         if (document.body && document.body.classList) document.body.classList.toggle("operator-share-print", selected === "operator");
@@ -915,8 +916,8 @@
 
         if (selected === "operator") {
             refreshProduction(false);
-        } else if (typeof window.renderSemuaData === "function") {
-            // Gambar ulang laporan Meeting sekali saat dibuka kembali, bukan saat data diubah di mode Operator.
+        } else if (previous === "operator" && typeof window.renderSemuaData === "function") {
+            // Gambar ulang laporan Meeting hanya saat kembali dari mode Operator.
             window.renderSemuaData();
         }
     }
