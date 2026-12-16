@@ -1212,6 +1212,7 @@
 
         let forcedChartWidth = null;
         let resizeTimeout = null;
+        let chartDimensionTimer = null;
 
         function redrawAllChartsOnly() {
             if (!window.googleChartsLoaded) return;
@@ -1714,7 +1715,10 @@
             savedHistWidthPct = parseInt(document.getElementById('inputHistWidthPct')?.value) || 90;
             savedPieHeight = parseInt(document.getElementById('inputPieHeight')?.value) || 320;
             savedPieWidthPct = parseInt(document.getElementById('inputPieWidthPct')?.value) || 90;
-            redrawAllChartsOnly();
+            clearTimeout(chartDimensionTimer);
+            chartDimensionTimer = setTimeout(function () {
+                redrawAllChartsOnly();
+            }, 280);
         }
 
         function getAxisLabelObject(text) {
@@ -1821,6 +1825,29 @@
             renderTabel4();
             updatePointVisibilityUI();
             lucide.createIcons();
+        }
+
+        // Render parsial: hanya area yang datanya berubah.
+        function renderFinalDataOnly() {
+            renderKpiCards('final');
+            renderTabel1();
+            renderTabel2();
+            if (window.activeDashboardModeForExport === 'operator' && window.renderOperatorDashboard) {
+                window.renderOperatorDashboard();
+            }
+            lucide.createIcons();
+        }
+
+        function renderLineDataOnly() {
+            renderKpiCards('line');
+            renderTabel3();
+            renderTabel4();
+            lucide.createIcons();
+        }
+
+        function renderSectionData(tableNumber) {
+            if (tableNumber === 1 || tableNumber === 2) renderFinalDataOnly();
+            else if (tableNumber === 3 || tableNumber === 4) renderLineDataOnly();
         }
 
         function togglePointVisibility(pointNum, isChecked) {
@@ -2230,7 +2257,7 @@
                     if (visibleWeeks1.w4) rowHtml += `<td class="py-2 px-2 text-center border border-slate-300 font-bold">${item.w4 || 0}</td>`;
                     if (visibleWeeks1.w5) rowHtml += `<td class="py-2 px-2 text-center border border-slate-300 font-bold">${item.w5 || 0}</td>`;
                     rowHtml += `<td class="py-2 px-2 text-center font-bold text-emerald-700 border border-slate-300 bg-emerald-50">${total}</td></tr>`;
-                    tbody.innerHTML += rowHtml;
+                    tbody.insertAdjacentHTML('beforeend', rowHtml);
 
                     if(sidebarDiv) {
                         sidebarDiv.innerHTML += `
@@ -2583,18 +2610,18 @@ function renderRekapProdukSection(tableNumber, data, tone) {
     if (recapGroups.length) contentHtml += renderGroupedRekapProduk(recapGroups, config);
     if (legacyRows.length) contentHtml += renderLegacyRekapProdukRows(legacyRows, week, config);
     if (!weekData.length) {
-      contentHtml = `<div class="py-5 text-center text-slate-400 italic text-xs">Belum ada data untuk ${week.toUpperCase()}.</div>`;
+      contentHtml = `<div class="py-5 text-center text-slate-400 italic text-xs">Belum ada data untuk ${week.toUpperCase()}.</div>`);
     }
 
     const chartDivId = `pieChart${tableNumber}_${week}`;
-    container.innerHTML += `<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden space-y-3">
+    container.insertAdjacentHTML('beforeend', `<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden space-y-3">
       <div class="${config.headerColor} text-white font-semibold px-4 py-2.5 flex items-center justify-between gap-2 text-sm print-avoid-break" style="background-color:${config.primaryColor} !important;">
         <span class="uppercase tracking-wider font-bold">${config.title} (${week.toUpperCase()})</span>
         <span class="text-xs bg-white text-slate-800 px-2.5 py-0.5 rounded-full font-extrabold shadow-sm">${cases.toLocaleString("id-ID")} Kasus | ${pcs.toLocaleString("id-ID")} Pcs</span>
       </div>
       <div class="px-3 pb-2 space-y-3">${contentHtml}</div>
       <div class="chart-full-width bg-slate-50 border-t border-slate-200 p-3 flex items-center justify-center w-full print-avoid-break" id="${chartDivId}"></div>
-    </div>`;
+    </div>`);
     setTimeout(() => {
       drawWeekPieChart(week, weekData, chartDivId, `Persentase Masalah Reject ${config.name} - ${week.toUpperCase()}`);
     }, 60);
@@ -2604,18 +2631,18 @@ function renderRekapProdukSection(tableNumber, data, tone) {
     if (!sidebarDiv) return;
     if (item.recordType === "rekapProduk") {
       const productCount = (item.products || []).length;
-      sidebarDiv.innerHTML += `<div class="bg-slate-50 p-1.5 rounded border ${config.sidebarBg} text-xs flex items-center justify-between gap-2 shadow-sm">
+      sidebarDiv.insertAdjacentHTML('beforeend', `<div class="bg-slate-50 p-1.5 rounded border ${config.sidebarBg} text-xs flex items-center justify-between gap-2 shadow-sm">
         <div class="min-w-0"><span class="block text-[10px] font-bold ${config.badgeBg} px-1 py-0.5 rounded uppercase w-fit">${escapeHtmlText(item.week)}</span>
         <span class="block truncate max-w-[175px] font-semibold text-slate-700">${escapeHtmlText(item.categoryLabel || item.category)}</span>
         <span class="text-[9px] text-slate-500">${productCount} item • ${getCategoryTemuanTotal(item)} kasus</span></div>
-        <button onclick="dataTabel${tableNumber}.splice(${index},1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
-      </div>`;
+        <button onclick="dataTabel${tableNumber}.splice(${index},1); renderSectionData(${tableNumber});" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
+      </div>`);
     } else {
-      sidebarDiv.innerHTML += `<div class="bg-slate-50 p-1.5 rounded border ${config.sidebarBg} text-xs flex items-center justify-between gap-2 shadow-sm">
+      sidebarDiv.insertAdjacentHTML('beforeend', `<div class="bg-slate-50 p-1.5 rounded border ${config.sidebarBg} text-xs flex items-center justify-between gap-2 shadow-sm">
         <span class="text-[10px] ${config.badgeBg} px-1 py-0.5 rounded font-bold uppercase">${escapeHtmlText(item.week || "-")}</span>
         <span class="truncate max-w-[130px] font-code-item text-slate-700">${escapeHtmlText(item.kode || "-")}</span>
         <button onclick="dataTabel${tableNumber}.splice(${index},1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
-      </div>`;
+      </div>`);
     }
   });
   if ((!data || data.length === 0) && sidebarDiv) sidebarDiv.innerHTML = '<span class="text-[10px] text-slate-400 italic">Belum ada data.</span>';
@@ -2630,7 +2657,8 @@ function renderRekapProdukSection(tableNumber, data, tone) {
                 dataTabel4 = dataTabel4.filter(item => !(item.recordType === 'rekapProduk' && String(item.category || '').trim().toUpperCase() === normalized));
                 dataTabel3 = dataTabel3.filter(item => String(item.masalah || '').trim().toUpperCase() !== normalized);
             }
-            renderSemuaData();
+            if (sectionNumber === 1) renderFinalDataOnly();
+            else renderLineDataOnly();
         }
 
         // -------------- TABEL 2 (REKAP QC FINAL) ----------------
@@ -2683,7 +2711,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
                     if (visibleWeeks3.w4) rowHtml += `<td class="py-2 px-2 text-center border border-slate-300 font-bold">${item.w4 || 0}</td>`;
                     if (visibleWeeks3.w5) rowHtml += `<td class="py-2 px-2 text-center border border-slate-300 font-bold">${item.w5 || 0}</td>`;
                     rowHtml += `<td class="py-2 px-2 text-center font-bold text-blue-700 border border-slate-300 bg-blue-50">${total}</td></tr>`;
-                    tbody.innerHTML += rowHtml;
+                    tbody.insertAdjacentHTML('beforeend', rowHtml);
 
                     if(sidebarDiv) {
                         sidebarDiv.innerHTML += `
@@ -2731,7 +2759,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
                     }
                 }
             });
-            if (count > 0) { document.getElementById('inputPasteExcel1').value = ''; renderSemuaData(); } else alert('Format data Excel tidak dikenali.');
+            if (count > 0) { document.getElementById('inputPasteExcel1').value = ''; renderFinalDataOnly(); } else alert('Format data Excel tidak dikenali.');
         }
 
         function prosesPasteExcel2() {
@@ -2745,7 +2773,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
                 dataTabel2 = dataTabel2.filter(item => item.week !== targetWeek);
                 dataTabel2.push(...groupedData);
                 document.getElementById('inputPasteExcel2').value = '';
-                renderSemuaData();
+                renderFinalDataOnly();
                 return;
             }
 
@@ -2769,7 +2797,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
             });
             if (count > 0) {
                 document.getElementById('inputPasteExcel2').value = '';
-                renderSemuaData();
+                renderFinalDataOnly();
             } else {
                 alert('Format QC Final belum dikenali. Pastikan header Excel mencakup Kode Item, Item Name, Total Temuan, Kepala Line, Temuan per Line, dan Reject.');
             }
@@ -2794,7 +2822,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
                     }
                 }
             });
-            if (count > 0) { document.getElementById('inputPasteExcel3').value = ''; renderSemuaData(); } else alert('Format data Excel tidak dikenali.');
+            if (count > 0) { document.getElementById('inputPasteExcel3').value = ''; renderLineDataOnly(); } else alert('Format data Excel tidak dikenali.');
         }
 
         function prosesPasteExcel4() {
@@ -2808,7 +2836,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
                 dataTabel4 = dataTabel4.filter(item => item.week !== targetWeek);
                 dataTabel4.push(...groupedData);
                 document.getElementById('inputPasteExcel4').value = '';
-                renderSemuaData();
+                renderLineDataOnly();
                 return;
             }
 
@@ -2832,7 +2860,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
             });
             if (count > 0) {
                 document.getElementById('inputPasteExcel4').value = '';
-                renderSemuaData();
+                renderLineDataOnly();
             } else {
                 alert('Format QC Line belum dikenali. Pastikan header Excel mencakup Kode Item, Item Name, Total Temuan, Kepala Line, Temuan per Line, dan Reject.');
             }
@@ -2853,7 +2881,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
             } else { dataTabel1.push({ masalah, w1, w2, w3, w4, w5 }); }
             document.getElementById('inputMasalah').value = '';
             ['1','2','3','4','5'].forEach(n => document.getElementById('inputW'+n).value = '0');
-            renderSemuaData();
+            renderFinalDataOnly();
         }
 
         function tambahDataManualTable2() {
@@ -2868,7 +2896,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
             document.getElementById('inputTglLaporan').value = ''; document.getElementById('inputJo').value = ''; document.getElementById('inputKodeItem').value = '';
             document.getElementById('inputItemName').value = ''; document.getElementById('inputKaLine').value = ''; document.getElementById('inputDetailReject').value = '';
             document.getElementById('inputMasalahDetail').value = ''; document.getElementById('inputJumlah').value = '0';
-            renderSemuaData();
+            renderFinalDataOnly();
         }
 
         function tambahDataManualLine() {
@@ -2883,7 +2911,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
             } else { dataTabel3.push({ masalah, w1, w2, w3, w4, w5 }); }
             document.getElementById('inputMasalahLine').value = '';
             ['1','2','3','4','5'].forEach(n => document.getElementById('inputW'+n+'Line').value = '0');
-            renderSemuaData();
+            renderLineDataOnly();
         }
 
         function tambahDataManualTable4() {
@@ -2898,13 +2926,13 @@ function renderRekapProdukSection(tableNumber, data, tone) {
             document.getElementById('inputTglLaporanLine').value = ''; document.getElementById('inputJoLine').value = ''; document.getElementById('inputKodeItemLine').value = '';
             document.getElementById('inputItemNameLine').value = ''; document.getElementById('inputKaLineLine').value = ''; document.getElementById('inputDetailRejectLine').value = '';
             document.getElementById('inputMasalahDetailLine').value = ''; document.getElementById('inputJumlahLine').value = '0';
-            renderSemuaData();
+            renderLineDataOnly();
         }
 
     </script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai_config.js?v=ai-conclusion-config-1215b"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai.js?v=ai-conclusion-client-1215b"></script>
-    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operator-share-ai-groups-1215b"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operator-share-performance-1216"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_fontsize.js?v=font-family-inter-times-1215"></script>
 </body>
 </html>
