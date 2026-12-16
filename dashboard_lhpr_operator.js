@@ -92,7 +92,7 @@
     function scheduleWeeklyInputRefresh() {
         weeklyInputIsDirty = true;
         if (weeklyInputRefreshTimer !== null) clearTimeout(weeklyInputRefreshTimer);
-        weeklyInputRefreshTimer = setTimeout(flushWeeklyInputRefresh, 420);
+        weeklyInputRefreshTimer = setTimeout(flushWeeklyInputRefresh, 600);
     }
 
     function restoreConclusionState(source) {
