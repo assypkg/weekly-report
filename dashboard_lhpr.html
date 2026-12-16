@@ -2260,7 +2260,7 @@
                     tbody.insertAdjacentHTML('beforeend', rowHtml);
 
                     if(sidebarDiv) {
-                        sidebarDiv.innerHTML += `
+                        sidebarDiv.insertAdjacentHTML('beforeend', `
                         <div class="bg-slate-50 p-1.5 rounded border border-emerald-100 text-xs space-y-1 shadow-sm flex items-center justify-between">
                             <span class="truncate max-w-[170px] font-medium text-slate-700">${index + 1}. ${item.masalah}</span>
                             <button onclick="hapusBarisRingkasan(1, ${index}, ${JSON.stringify(item.masalah)});" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
@@ -2610,7 +2610,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
     if (recapGroups.length) contentHtml += renderGroupedRekapProduk(recapGroups, config);
     if (legacyRows.length) contentHtml += renderLegacyRekapProdukRows(legacyRows, week, config);
     if (!weekData.length) {
-      contentHtml = `<div class="py-5 text-center text-slate-400 italic text-xs">Belum ada data untuk ${week.toUpperCase()}.</div>`);
+      contentHtml = `<div class="py-5 text-center text-slate-400 italic text-xs">Belum ada data untuk ${week.toUpperCase()}.</div>`;
     }
 
     const chartDivId = `pieChart${tableNumber}_${week}`;
@@ -2641,7 +2641,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
       sidebarDiv.insertAdjacentHTML('beforeend', `<div class="bg-slate-50 p-1.5 rounded border ${config.sidebarBg} text-xs flex items-center justify-between gap-2 shadow-sm">
         <span class="text-[10px] ${config.badgeBg} px-1 py-0.5 rounded font-bold uppercase">${escapeHtmlText(item.week || "-")}</span>
         <span class="truncate max-w-[130px] font-code-item text-slate-700">${escapeHtmlText(item.kode || "-")}</span>
-        <button onclick="dataTabel${tableNumber}.splice(${index},1); renderSemuaData();" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
+        <button onclick="dataTabel${tableNumber}.splice(${index},1); renderSectionData(${tableNumber});" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
       </div>`);
     }
   });
@@ -2714,7 +2714,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
                     tbody.insertAdjacentHTML('beforeend', rowHtml);
 
                     if(sidebarDiv) {
-                        sidebarDiv.innerHTML += `
+                        sidebarDiv.insertAdjacentHTML('beforeend', `
                         <div class="bg-slate-50 p-1.5 rounded border border-blue-100 text-xs space-y-1 shadow-sm flex items-center justify-between">
                             <span class="truncate max-w-[170px] font-medium text-slate-700">${index + 1}. ${item.masalah}</span>
                             <button onclick="hapusBarisRingkasan(3, ${index}, ${JSON.stringify(item.masalah)});" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 rounded bg-white border border-rose-200">×</button>
