@@ -1162,7 +1162,18 @@
                         <p class="text-xs text-slate-400">Menunggu data temuan QC Final.</p>
                     </div>
                 </section>
-                <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3 print-avoid-break"><div class="text-center text-sm font-extrabold tracking-wide text-slate-800 border-b border-slate-200 pb-2">GRAFIK TREN & PARETO JENIS REJECT QC FINAL</div><div id="operatorFinalRejectChart" class="chart-full-width w-full" style="height:420px;width:100%;min-height:320px;"></div></section>
+                <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3 print-avoid-break">
+                    <div class="text-center text-sm font-extrabold tracking-wide text-slate-800 border-b border-slate-200 pb-2">GRAFIK TREN & PARETO JENIS REJECT QC FINAL</div>
+                    <div id="operatorParetoWeekSelector" class="no-print flex flex-wrap items-center justify-center gap-2" data-html2canvas-ignore="true">
+                        <span class="w-full text-center text-[10px] font-semibold uppercase tracking-wide text-slate-500">Pilih Week untuk Grafik Operator</span>
+                        <button id="operatorParetoWeek_w1" type="button" onclick="setOperatorParetoWeek('w1')" aria-pressed="true" class="rounded-lg border border-indigo-700 bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white shadow-sm">Week 1</button>
+                        <button id="operatorParetoWeek_w2" type="button" onclick="setOperatorParetoWeek('w2')" aria-pressed="false" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50">Week 2</button>
+                        <button id="operatorParetoWeek_w3" type="button" onclick="setOperatorParetoWeek('w3')" aria-pressed="false" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50">Week 3</button>
+                        <button id="operatorParetoWeek_w4" type="button" onclick="setOperatorParetoWeek('w4')" aria-pressed="false" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50">Week 4</button>
+                        <button id="operatorParetoWeek_w5" type="button" onclick="setOperatorParetoWeek('w5')" aria-pressed="false" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50">Week 5</button>
+                    </div>
+                    <div id="operatorFinalRejectChart" class="chart-full-width w-full" style="height:420px;width:100%;min-height:320px;"></div>
+                </section>
                 <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="px-4 py-3 border-b border-slate-100"><h2 class="text-sm font-extrabold text-slate-800">HASIL PRODUKSI & REJECT PER WEEK</h2></div>
                     <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-xs border-collapse"><thead class="bg-slate-800 text-white"><tr><th class="text-left px-3 py-2.5">Minggu</th><th class="text-right px-3 py-2.5">Total Produksi</th><th class="text-right px-3 py-2.5">Reject QC Final (Kasus)</th><th class="text-right px-3 py-2.5">Reject QC Final (Pcs)</th><th class="text-right px-3 py-2.5">Sudah Disortir (Pcs)</th><th class="text-right px-3 py-2.5">Belum Disortir (Pcs)</th><th class="text-right px-3 py-2.5">Reject Rate</th></tr></thead><tbody id="operatorWeeklyTable" class="divide-y divide-slate-200"></tbody></table></div>
@@ -1924,11 +1935,6 @@
                 visibleWeeks1[weekKey] = isVisible;
                 renderTabel1();
 
-                // Pilihan Week QC Final di Meeting juga menjadi sumber tampilan
-                // grafik Pareto QC Final pada Share ke Operator.
-                if (typeof window.drawOperatorFinalRejectChart === "function") {
-                    window.drawOperatorFinalRejectChart();
-                }
             } else if (tableNum === 3) {
                 visibleWeeks3[weekKey] = isVisible;
                 renderTabel3();
@@ -2143,7 +2149,7 @@
         }
 
         // RENDER HISTOGRAM 100% LEBAR KONTAINER & LABEL UTUH TANPA TERPOTONG
-        function drawCombinedColumnChart(data, containerId, visibleWeeks, chartTitle) {
+        function drawCombinedColumnChart(data, containerId, visibleWeeks, chartTitle, seriesColors) {
             if (!window.googleChartsLoaded || !google.visualization || !google.visualization.ColumnChart) return;
             const container = document.getElementById(containerId);
             if (!container) return;
@@ -2210,15 +2216,31 @@
                 },
                 titleTextStyle: { fontSize: 13, fontName: 'Montserrat', bold: true },
                 bar: { groupWidth: '72%' },
-                colors: ['#1d4ed8', '#d97706', '#059669', '#06b6d4', '#7c3aed']
+                colors: seriesColors || ['#1d4ed8', '#d97706', '#059669', '#06b6d4', '#7c3aed']
             };
             new google.visualization.ColumnChart(container).draw(dataTable, options);
         }
 
-        window.drawOperatorFinalRejectChart = function () {
+        window.drawOperatorFinalRejectChart = function (weekKey) {
             if (!window.googleChartsLoaded || typeof drawCombinedColumnChart !== "function") return;
+            const selectedWeek = /^w[1-5]$/.test(String(weekKey || "")) ? String(weekKey) : "w1";
+            const operatorWeeks = { w1: false, w2: false, w3: false, w4: false, w5: false };
+            operatorWeeks[selectedWeek] = true;
+            const weekColors = {
+                w1: "#1d4ed8",
+                w2: "#d97706",
+                w3: "#059669",
+                w4: "#06b6d4",
+                w5: "#7c3aed"
+            };
             const operatorSummary = getDashboardSummaryData(dataTabel1, dataTabel2);
-            drawCombinedColumnChart(operatorSummary, "operatorFinalRejectChart", visibleWeeks1, "DATA REJECT QC FINAL");
+            drawCombinedColumnChart(
+                operatorSummary,
+                "operatorFinalRejectChart",
+                operatorWeeks,
+                "DATA REJECT QC FINAL — " + selectedWeek.toUpperCase(),
+                [weekColors[selectedWeek]]
+            );
         };
 
         // -------------- TABEL 1 (QC FINAL) ----------------
@@ -2940,7 +2962,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
     </script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai_config.js?v=ai-conclusion-config-1215b"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai.js?v=ai-conclusion-client-1215b"></script>
-    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operator-share-performance-1216c"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operator-pareto-one-week-1216"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_fontsize.js?v=font-family-inter-times-1215"></script>
 </body>
 </html>
