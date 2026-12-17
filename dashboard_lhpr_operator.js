@@ -1111,7 +1111,8 @@
         operatorParetoWeek = WEEKS.indexOf(state.operatorParetoWeek) >= 0 ? state.operatorParetoWeek : "w1";
         restoreConclusionState(state);
         if (state.productionCache) productionCache = state.productionCache;
-        if (state.activeDashboardMode) window.activeDashboardModeForExport = state.activeDashboardMode;
+        // Backup JSON membawa preferensi mode saat dibuat, tetapi pemulihan data
+        // tidak boleh mengubah mode tampilan yang sedang dipilih pengguna.
         persistState();
         renderInputControls();
         renderOperatorDashboard();
