@@ -1806,25 +1806,100 @@
         }
 
         function uploadBackup(event) {
+            const file = event && event.target && event.target.files && event.target.files[0];
+            if (!file) return;
             const fileReader = new FileReader();
             fileReader.onload = function (e) {
                 try {
                     const parsed = JSON.parse(e.target.result);
-                    if (Object.prototype.hasOwnProperty.call(parsed, 'plantName')) { document.getElementById('inputPlantName').value = parsed.plantName || ''; updatePlant(parsed.plantName || ''); }
-                    if (Object.prototype.hasOwnProperty.call(parsed, 'weekText')) { document.getElementById('inputWeekText').value = parsed.weekText || ''; updateWeek(parsed.weekText || ''); }
-                    if (Object.prototype.hasOwnProperty.call(parsed, 'periodeText')) { document.getElementById('inputPeriodeText').value = parsed.periodeText || ''; updatePeriode(parsed.periodeText || ''); }
-                    const startDateInput = document.getElementById('dashboardReportDateStart');
-                    const endDateInput = document.getElementById('dashboardReportDateEnd');
-                    if (startDateInput && Object.prototype.hasOwnProperty.call(parsed, 'reportStartDate')) startDateInput.value = parsed.reportStartDate || '';
-                    if (endDateInput && Object.prototype.hasOwnProperty.call(parsed, 'reportEndDate')) endDateInput.value = parsed.reportEndDate || '';
-                    if (startDateInput && endDateInput && parsed.reportStartDate && parsed.reportEndDate) updateDashboardDateRange();
-                    dataTabel1 = parsed.dataTabel1 || []; dataTabel2 = parsed.dataTabel2 || []; dataTabel3 = parsed.dataTabel3 || []; dataTabel4 = parsed.dataTabel4 || [];
-                    if (parsed.operatorShare && window.restoreOperatorShareBackupState) window.restoreOperatorShareBackupState(parsed.operatorShare);
+                    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+                        throw new Error("Isi file bukan objek backup LHPR.");
+                    }
+
+                    // Pastikan file benar-benar memiliki struktur tabel backup LHPR.
+                    const tableKeys = ["dataTabel1", "dataTabel2", "dataTabel3", "dataTabel4"];
+                    const hasTablePayload = tableKeys.some(key => Object.prototype.hasOwnProperty.call(parsed, key));
+                    if (!hasTablePayload) {
+                        throw new Error("File ini tidak memiliki data tabel LHPR (dataTabel1–dataTabel4). Gunakan file Backup JSON dari Dashboard LHPR.");
+                    }
+                    tableKeys.forEach(key => {
+                        if (Object.prototype.hasOwnProperty.call(parsed, key) && !Array.isArray(parsed[key])) {
+                            throw new Error("Struktur " + key + " pada file backup tidak valid.");
+                        }
+                    });
+
+                    const restoredTables = {
+                        dataTabel1: Array.isArray(parsed.dataTabel1) ? parsed.dataTabel1 : [],
+                        dataTabel2: Array.isArray(parsed.dataTabel2) ? parsed.dataTabel2 : [],
+                        dataTabel3: Array.isArray(parsed.dataTabel3) ? parsed.dataTabel3 : [],
+                        dataTabel4: Array.isArray(parsed.dataTabel4) ? parsed.dataTabel4 : []
+                    };
+                    const totalRecords = tableKeys.reduce((sum, key) => sum + restoredTables[key].length, 0);
+
+                    // Muat isi tabel terlebih dahulu. Pemulihan metadata tidak boleh membuat
+                    // tampilan mode Meeting/Operator berubah karena preferensi lama di JSON.
+                    dataTabel1 = restoredTables.dataTabel1;
+                    dataTabel2 = restoredTables.dataTabel2;
+                    dataTabel3 = restoredTables.dataTabel3;
+                    dataTabel4 = restoredTables.dataTabel4;
+
+                    if (Object.prototype.hasOwnProperty.call(parsed, "plantName")) {
+                        const plantValue = parsed.plantName || "";
+                        document.getElementById("inputPlantName").value = plantValue;
+                        updatePlant(plantValue);
+                    }
+                    if (Object.prototype.hasOwnProperty.call(parsed, "weekText")) {
+                        const weekValue = parsed.weekText || "";
+                        document.getElementById("inputWeekText").value = weekValue;
+                        updateWeek(weekValue);
+                    }
+                    if (Object.prototype.hasOwnProperty.call(parsed, "periodeText")) {
+                        const periodValue = parsed.periodeText || "";
+                        document.getElementById("inputPeriodeText").value = periodValue;
+                        updatePeriode(periodValue);
+                    }
+
+                    const startDateInput = document.getElementById("dashboardReportDateStart");
+                    const endDateInput = document.getElementById("dashboardReportDateEnd");
+                    if (startDateInput && Object.prototype.hasOwnProperty.call(parsed, "reportStartDate")) {
+                        startDateInput.value = parsed.reportStartDate || "";
+                    }
+                    if (endDateInput && Object.prototype.hasOwnProperty.call(parsed, "reportEndDate")) {
+                        endDateInput.value = parsed.reportEndDate || "";
+                    }
+                    if (startDateInput && endDateInput && parsed.reportStartDate && parsed.reportEndDate) {
+                        updateDashboardDateRange();
+                    }
+
+                    if (parsed.operatorShare && window.restoreOperatorShareBackupState) {
+                        window.restoreOperatorShareBackupState(parsed.operatorShare);
+                    }
                     renderSemuaData();
-                    alert("Data berhasil dipulihkan!");
-                } catch (err) { alert("Format file JSON tidak valid."); }
+                    validasiMetadataLaporan(false);
+
+                    if (totalRecords === 0) {
+                        alert("File JSON berhasil dibaca, tetapi tidak berisi baris data pada keempat tabel LHPR. Periksa apakah file yang dipilih merupakan backup yang benar.");
+                    } else {
+                        alert(
+                            "Data LHPR berhasil dipulihkan!\n" +
+                            "QC Final: " + restoredTables.dataTabel1.length + " baris\n" +
+                            "Rekap QC Final: " + restoredTables.dataTabel2.length + " baris\n" +
+                            "QC Line: " + restoredTables.dataTabel3.length + " baris\n" +
+                            "Rekap QC Line: " + restoredTables.dataTabel4.length + " baris"
+                        );
+                    }
+                } catch (err) {
+                    console.error("Pemulihan backup LHPR gagal:", err);
+                    alert("Backup tidak dapat dipulihkan: " + (err && err.message ? err.message : "Format file JSON tidak valid."));
+                } finally {
+                    if (event && event.target) event.target.value = "";
+                }
             };
-            if (event.target.files[0]) fileReader.readAsText(event.target.files[0]);
+            fileReader.onerror = function () {
+                alert("File backup gagal dibaca. Coba pilih file JSON kembali.");
+                if (event && event.target) event.target.value = "";
+            };
+            fileReader.readAsText(file);
         }
 
         function renderSemuaData() {
