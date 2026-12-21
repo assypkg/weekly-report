@@ -1294,6 +1294,9 @@
             const pageStyleTag = document.getElementById('printOrientationStyle');
             const originalPageStyle = pageStyleTag ? pageStyleTag.innerHTML : '';
             const isOperatorPrint = window.activeDashboardModeForExport === 'operator';
+            const selectedOperatorParetoWeek = isOperatorPrint && typeof window.getOperatorParetoWeek === "function"
+                ? window.getOperatorParetoWeek()
+                : "w1";
             if (!captureArea) return;
             
             const wasSidebarVisible = sidebar && !sidebar.classList.contains('w-0');
@@ -1315,7 +1318,8 @@
                 pageStyleTag.innerHTML = `@media print { @page { size: A4 ${orientation}; margin: 0 !important; } }`;
             }
             if (isOperatorPrint && typeof window.drawOperatorFinalRejectChart === "function") {
-                window.drawOperatorFinalRejectChart();
+                // Render PDF memakai Week aktif, bukan default Week 1.
+                window.drawOperatorFinalRejectChart(selectedOperatorParetoWeek);
             }
 
             // Beri waktu 300ms agar SVG selesai digambar secara penuh sebelum dialog PDF muncul
@@ -1329,7 +1333,12 @@
             captureArea.style.maxWidth = origMaxWidth;
             if (wasSidebarVisible && sidebar) sidebar.style.display = '';
             if (wasModeSwitcherVisible && modeSwitcher) modeSwitcher.style.display = '';
-            if (!window.activeDashboardModeForExport || window.activeDashboardModeForExport === 'meeting') setTimeout(() => redrawAllChartsOnly(), 200);
+            if (isOperatorPrint && typeof window.drawOperatorFinalRejectChart === "function") {
+                // Kembalikan grafik layar ke Week yang sama setelah dialog cetak ditutup.
+                setTimeout(() => window.drawOperatorFinalRejectChart(selectedOperatorParetoWeek), 80);
+            } else if (!window.activeDashboardModeForExport || window.activeDashboardModeForExport === 'meeting') {
+                setTimeout(() => redrawAllChartsOnly(), 200);
+            }
         }
 
         function toggleHideEmptyWeeks(isChecked) {
@@ -3037,7 +3046,7 @@ function renderRekapProdukSection(tableNumber, data, tone) {
     </script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai_config.js?v=ai-conclusion-config-1215b"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_ai.js?v=ai-conclusion-client-1215b"></script>
-    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operator-pareto-json-restore-1217"></script>
+    <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_operator.js?v=operator-pareto-pdf-selected-week-1221"></script>
     <script src="https://assypkg.github.io/weekly-report/dashboard_lhpr_fontsize.js?v=font-family-inter-times-1215"></script>
 </body>
 </html>
