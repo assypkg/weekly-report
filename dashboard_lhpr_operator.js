@@ -339,8 +339,16 @@
     }
 
     function plantKey() {
-        const name = String(document.getElementById("inputPlantName") && document.getElementById("inputPlantName").value || "").toUpperCase();
-        return name.indexOf("BETA") >= 0 ? "beta" : "alpha";
+        const name = String(
+            document.getElementById("inputPlantName") &&
+            document.getElementById("inputPlantName").value || ""
+        ).trim().toUpperCase();
+        const hasAlpha = /\\bALPHA\\b/.test(name);
+        const hasBeta = /\\bBETA\\b/.test(name);
+
+        // Jangan pernah menganggap nama plant yang belum jelas sebagai Alpha.
+        if (hasAlpha === hasBeta) return "";
+        return hasBeta ? "beta" : "alpha";
     }
 
     function periodContext() {
@@ -392,9 +400,45 @@
         return { startDate: startValue, endDate: endValue, key: startValue + "|" + endValue, weeks: weeks };
     }
 
+    function getCurrentScopedProductionCache() {
+        const plant = plantKey();
+        const context = periodContext();
+        if (!plant || !context || !productionCache) return null;
+        if (productionCache.plantKey !== plant || productionCache.periodKey !== context.key) return null;
+        return productionCache;
+    }
+
     function refreshProduction(showAlert) {
         const context = periodContext();
         const plant = plantKey();
+
+        // Begitu plant/periode berubah, buang cache lama dari tampilan.
+        // Ini mencegah snapshot Beta terbaca ketika laporan yang aktif adalah Alpha (atau sebaliknya).
+        const scopeMatches = !!plant && !!context &&
+            productionCache &&
+            productionCache.plantKey === plant &&
+            productionCache.periodKey === context.key;
+        if (!scopeMatches) {
+            productionCache = {
+                plantKey: plant || "",
+                periodKey: context ? context.key : "",
+                weekTotals: {},
+                status: !plant
+                    ? "Nama Plant harus menyebut ALPHA atau BETA."
+                    : !context
+                        ? "Pilih tanggal mulai dan tanggal akhir periode laporan."
+                        : "Memeriksa data Performance Plant " + plant.toUpperCase() + "."
+            };
+        }
+
+        if (!plant) {
+            productionCache.status = "Nama Plant tidak dikenali. Gunakan nama yang memuat ALPHA atau BETA.";
+            persistState();
+            renderInputControls();
+            renderOperatorDashboard();
+            if (showAlert) alert("Nama Plant harus menyebut ALPHA atau BETA agar data Performance tidak tertukar.");
+            return;
+        }
 
         if (typeof window.validasiMetadataLaporan === "function" && !window.validasiMetadataLaporan(false)) {
             productionCache.status = "Lengkapi nama plant, label week, dan periode tanggal laporan.";
@@ -517,9 +561,13 @@
         const hasPcsOverride = String(input.rejectPcsOverride).trim() !== "";
         const pcs = importedTableExists ? autoPcs : (hasPcsOverride ? parseCountValue(input.rejectPcsOverride) : autoPcs);
         const hasOverride = String(input.productionOverride).trim() !== "";
-        const cached = productionCache && productionCache.weekTotals && productionCache.weekTotals[week];
+        const scopedCache = getCurrentScopedProductionCache();
+        const cached = scopedCache && scopedCache.weekTotals && scopedCache.weekTotals[week];
         const hasAuto = !!cached && Number(cached.jobCount) > 0;
-        const production = hasAuto ? parseCountValue(cached.actualQty) : (hasOverride ? parseCountValue(input.productionOverride) : null);
+        // Nilai Override yang diisi pengguna harus mengalahkan data otomatis Performance.
+        const production = hasOverride
+            ? parseCountValue(input.productionOverride)
+            : (hasAuto ? parseCountValue(cached.actualQty) : null);
         const hasSorted = String(input.rejectSorted).trim() !== "";
         const sorted = hasSorted ? parseCountValue(input.rejectSorted) : null;
 
@@ -527,7 +575,9 @@
             week: week,
             production: production,
             hasProduction: production !== null,
-            productionSource: hasAuto ? "Performance" : (hasOverride ? "Manual (cadangan)" : "Belum tersedia"),
+            productionSource: hasOverride
+                ? "Override manual"
+                : (hasAuto ? "Performance Plant " + plantKey().toUpperCase() : "Belum tersedia"),
             cases: cases,
             pcs: pcs,
             autoPcs: autoPcs,
@@ -585,10 +635,17 @@
         let html = "";
         WEEKS.forEach(function (week) {
             const value = weeklyInputs[week];
-            const cached = productionCache && productionCache.weekTotals && productionCache.weekTotals[week];
-            const autoText = cached && Number(cached.jobCount) > 0
-                ? Number(cached.actualQty || 0).toLocaleString("id-ID") + " pcs dari Performance"
-                : "Belum tersedia dari Performance";
+            const scopedCache = getCurrentScopedProductionCache();
+            const cached = scopedCache && scopedCache.weekTotals && scopedCache.weekTotals[week];
+            const manualValue = String(value.productionOverride == null ? "" : value.productionOverride).trim();
+            const currentPlant = plantKey();
+            const autoText = manualValue
+                ? "Override aktif: " + parseCountValue(manualValue).toLocaleString("id-ID") + " pcs"
+                : (cached && Number(cached.jobCount) > 0
+                    ? Number(cached.actualQty || 0).toLocaleString("id-ID") + " pcs dari Performance " + currentPlant.toUpperCase()
+                    : (currentPlant
+                        ? "Data Performance " + currentPlant.toUpperCase() + " belum tersedia"
+                        : "Pilih nama Plant ALPHA/BETA"));
             const autoRejectPcs = getStats(week).autoPcs;
 
             html += '<div class="rounded-lg border border-slate-200 p-2 space-y-1.5">' +
