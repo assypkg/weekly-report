@@ -343,8 +343,8 @@
             document.getElementById("inputPlantName") &&
             document.getElementById("inputPlantName").value || ""
         ).trim().toUpperCase();
-        const hasAlpha = /\\bALPHA\\b/.test(name);
-        const hasBeta = /\\bBETA\\b/.test(name);
+        const hasAlpha = /\bALPHA\b/.test(name);
+        const hasBeta = /\bBETA\b/.test(name);
 
         // Jangan pernah menganggap nama plant yang belum jelas sebagai Alpha.
         if (hasAlpha === hasBeta) return "";
