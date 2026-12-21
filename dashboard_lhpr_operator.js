@@ -1055,6 +1055,8 @@
     };
 
     window.renderOperatorDashboard = renderOperatorDashboard;
+    // Dipakai fungsi cetak PDF agar grafik selalu memakai Week yang sedang dipilih.
+    window.getOperatorParetoWeek = function () { return operatorParetoWeek; };
     window.setOperatorParetoWeek = function (week) {
         if (WEEKS.indexOf(week) < 0) return;
         operatorParetoWeek = week;
